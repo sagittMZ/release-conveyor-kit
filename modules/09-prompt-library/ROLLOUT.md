@@ -190,5 +190,9 @@ rollout prompt.
   shows how far the stamps lag behind the kit's HEAD and which sources changed;
   port the changes you want and update the stamps (this is vendoring, not a
   submodule - the project owns its copy).
+- If the project's secret scan flags a vendored kit file, take the fixed file
+  from the kit. The earlier commit stays in the project's history, so a scan
+  of the full history keeps reporting it: add the finding's fingerprint to
+  the project's `.gitleaksignore` and keep it there for good.
 - The scheme above is identical for every project - that is the whole point of
   having one.
