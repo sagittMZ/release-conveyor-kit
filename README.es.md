@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:a6767174828a -->
+<!-- translated-from: README.md sha256:8d2755c58f39 -->
 <p align="right"><a href="README.md"><img src="docs/assets/lang-en.svg" alt="English" width="46" height="28"></a><a href="README.ru.md"><img src="docs/assets/lang-ru.svg" alt="Русский" width="46" height="28"></a><a href="README.es.md"><img src="docs/assets/lang-es-on.svg" alt="Español" width="46" height="28"></a></p>
 
 # Release Conveyor Kit
@@ -21,6 +21,10 @@ Programas con un agente de IA, y el agente:
 - lo olvida todo en cuanto termina la sesión
 - hace el mismo trabajo de forma distinta cada vez que se lo pides
 - te da la razón en lugar de llevarte la contraria
+
+Un comando slash es un prompt que ejecutas escribiendo `/nombre` en una sesión
+del agente. Los comandos y las comprobaciones que los respaldan son lo que
+esta página llama el arnés (harness).
 
 El kit es un conjunto de carpetas que tu agente copia en tu repositorio. No es
 un paquete ni una CLI, y no hay nada que instalar.
@@ -72,9 +76,9 @@ desde el primer commit, que es el momento más barato para adoptarlo.
 3. Empieza la primera funcionalidad con `/spec`, planifícala con `/impl-plan`
    y cierra la sesión con `/session-wrap`.
 
-Este camino se ha recorrido una vez en un repositorio vacío: 82 archivos
-preparados para el commit, las evaluaciones de estructura en 62 de 62 y cada
-archivo copiado con el sello de su origen.
+La instalación deja los comandos en `.claude/commands/`, el menú de prompts en
+`docs/prompts/library/` y las comprobaciones en `tools/prompt-kit/`. Este
+camino se ha recorrido una vez en un repositorio vacío.
 
 ## Publica tu MVP
 
@@ -99,7 +103,7 @@ En cualquier otro stack esta parte no aplica; las dos primeras sí.
 | Comando | Qué hace |
 |---|---|
 | `/spec` | Te entrevista sobre una funcionalidad y luego escribe la especificación |
-| `/impl-plan` | Un plan por fases hecho por un equipo de roles, antes de escribir código |
+| `/impl-plan` | Un plan por fases hecho por varios roles (producto, desarrollo, QA, seguridad), antes de escribir código |
 | `/edge-cases` | Estados de error, estados vacíos y casos límite de una funcionalidad |
 | `/precommit` | Revisa los cambios sin commit: bugs, secretos filtrados, ediciones olvidadas |
 | `/security-scan` | Revisión de seguridad de una ruta, hecha por un agente aparte |
@@ -116,10 +120,10 @@ Ejemplos comentados: [docs/prompt-kit-guide.md](docs/prompt-kit-guide.md).
 
 | Parte | Qué obtienes | Estado |
 |---|---|---|
-| Comandos y prompts (módulo 09) | Los comandos slash de arriba y el menú de prompts | Funciona en el propio kit |
-| Evaluación de comandos (módulo 11) | Una puntuación para cada comando, para detectar un prompt que ha empeorado antes de que haga daño | Funciona en el propio kit |
-| Memoria (módulo 12) | El historial de sesiones destilado en notas que tú revisas | Funciona en el propio kit |
-| Página de arquitectura (módulo 13) | Un archivo HTML con la arquitectura de tu proyecto, que CI mantiene al día. Ejemplo abajo | Funciona en el propio kit |
+| Comandos y prompts (módulo 09) | Los comandos slash de arriba y el menú de prompts | Se usa a diario en los proyectos del autor |
+| Evaluación de comandos (módulo 11) | Una puntuación para cada comando, para detectar un prompt que ha empeorado antes de que haga daño | Se usa a diario en los proyectos del autor |
+| Memoria (módulo 12) | El historial de sesiones destilado en notas que tú revisas | Se usa a diario en los proyectos del autor |
+| Página de arquitectura (módulo 13) | Un archivo HTML con la arquitectura de tu proyecto, que CI mantiene al día. Ejemplo abajo | Se usa a diario en los proyectos del autor |
 | Pipeline de publicación (módulos 01-08) | CI, builds de Android e iOS, guías para las tiendas, staging, monitoreo, higiene de secretos, pruebas de humo. Un solo stack | En parte extraído de un pipeline en producción, en parte no verificado |
 | Recuperación de sesiones (módulo 14) | Las sesiones de los agentes y sus temas de chat vuelven después de un reinicio | Probado en parte: un arranque en frío real recuperó todas las sesiones; la última corrección aún no se ha ejecutado en frío |
 

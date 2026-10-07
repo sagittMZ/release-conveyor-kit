@@ -21,6 +21,9 @@ You build with an AI agent, and it:
 - does the same job differently every time you ask
 - agrees with you instead of pushing back
 
+A slash command is a prompt you run by typing `/name` in an agent session.
+The commands and the checks behind them are what this page calls the harness.
+
 The kit is a set of folders your agent copies into your repository. It is not
 a package and not a CLI, and there is nothing to install.
 
@@ -66,8 +69,9 @@ harness from the first commit, which is the cheapest moment to adopt it.
 3. Start the first feature with `/spec`, plan it with `/impl-plan`, and close
    the session with `/session-wrap`.
 
-This path has run once on an empty repository: 82 files staged, the
-structure evals at 62 of 62, every copied file stamped with its source.
+The rollout puts the commands in `.claude/commands/`, the prompt menu in
+`docs/prompts/library/` and the checks in `tools/prompt-kit/`. This path has
+run once on an empty repository.
 
 ## Ship an MVP
 
@@ -91,7 +95,7 @@ On any other stack this part does not apply; the first two do.
 | Command | What it does |
 |---|---|
 | `/spec` | Interviews you about a feature, then writes the spec |
-| `/impl-plan` | A phased plan from a team of roles, before any code |
+| `/impl-plan` | A phased plan from several roles (product, dev, QA, security), before any code |
 | `/edge-cases` | Error states, empty states and edge cases for a feature |
 | `/precommit` | Reviews uncommitted changes: bugs, leaked secrets, forgotten edits |
 | `/security-scan` | Security review of a path, run by a separate agent |
@@ -108,10 +112,10 @@ examples: [docs/prompt-kit-guide.md](docs/prompt-kit-guide.md).
 
 | Part | What you get | Status |
 |---|---|---|
-| Commands and prompts (module 09) | The slash commands above and the prompt menu | Runs on the kit itself |
-| Command evals (module 11) | A score for every command, so a prompt that got worse is caught before it bites | Runs on the kit itself |
-| Memory (module 12) | Session history distilled into notes you review | Runs on the kit itself |
-| Architecture page (module 13) | One HTML file with your project's architecture, kept fresh by CI. Example below | Runs on the kit itself |
+| Commands and prompts (module 09) | The slash commands above and the prompt menu | Used daily across the author's projects |
+| Command evals (module 11) | A score for every command, so a prompt that got worse is caught before it bites | Used daily across the author's projects |
+| Memory (module 12) | Session history distilled into notes you review | Used daily across the author's projects |
+| Architecture page (module 13) | One HTML file with your project's architecture, kept fresh by CI. Example below | Used daily across the author's projects |
 | Release pipeline (modules 01-08) | CI, Android and iOS builds, store playbooks, staging, monitoring, secrets hygiene, smoke tests. One stack only | Partly extracted from a production pipeline, partly not verified |
 | Session respawn (module 14) | Agent sessions and their chat topics come back after a reboot | Proven in part: a real cold start brought every session back; the latest fix has not run cold yet |
 
