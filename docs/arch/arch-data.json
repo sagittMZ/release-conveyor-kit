@@ -1,8 +1,8 @@
 {
   "meta": {
     "project": "release-conveyor-kit",
-    "updated": "2026-10-14",
-    "commit": "ae3ee65",
+    "updated": "2026-12-21",
+    "commit": "e96d84d",
     "lang": "en"
   },
   "groups": [
@@ -384,7 +384,7 @@
       "id": "gha",
       "label": "GitHub Actions",
       "group": "runtime",
-      "desc": "Runs the pipeline templates, the arch-viz workflow, and the kit's own six-gate CI: shellcheck, actionlint, markdownlint, layer 1 evals in strict mode, gitleaks over tree and history, publishability (private layer, local settings strays) plus a dogfood-copy drift gate against module 09, and a stamp check that fails when a translated README lags behind the English one.",
+      "desc": "Runs the pipeline templates, the arch-viz workflow, and the kit's own six-gate CI: shellcheck, actionlint, markdownlint, layer 1 evals in strict mode, gitleaks over tree and history plus a scan of the shipped modules/ with default rules and no allowlist, as a vendoring project sees them, publishability (private layer, local settings strays) plus a dogfood-copy drift gate against module 09, and a stamp check that fails when a translated README lags behind the English one.",
       "files": [
         ".github/workflows/",
         ".github/scripts/check-readme-translations.sh"
