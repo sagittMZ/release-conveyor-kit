@@ -114,23 +114,36 @@ user sees a warning.
 ## Origin
 
 Added by the kit, no donor. **Proven in part.** Both hooks come from versions
-that have run since October 2026 on the owner's machine, with phrase lists in
-another language. What that showed, counted from the transcripts and the log in
-December 2026:
+that ran on the owner's machine from October 2026, with phrase lists in another
+language; on 24 December 2026 this packaged version went into use there. What
+the transcripts and the log showed, counted on 24 December 2026:
 
-- `stop-unverified-cause`: 61 blocks. After 49 of them the agent went back to
-  its tools before it answered again; after 12 it only reworded.
-- `stop-claimed-state`: 297 answers with a claim, 32 blocked, 15 of those still
-  traceable. 14 were blocked only because the file had not changed in this
-  turn, and 1 of the 14 led to an edit: usually the file came from an earlier
-  turn or a background agent. That is why `check_touched` is off here. The
-  remaining one named a report that did not exist yet, and was right. One case
-  says little about how often the checks that are on by default are right.
+- `stop-unverified-cause`: 68 blocks between 23 November and 24 December 2026,
+  in the transcripts that survive. After 53 of them the agent went back to its
+  tools before it answered again; after 15 it only reworded. Whether each block
+  was justified was not judged: going back to the tools shows that the reminder
+  was acted on, not that it was needed.
+- `stop-claimed-state`, 22 October to 24 December 2026: 310 answers with a
+  claim, 32 blocked. 19 of the 32 were blocked only because the file had not
+  changed in this turn. The transcripts of 14 of those survive. After 13 the
+  agent edited nothing: usually the file came from an earlier turn or a
+  background agent. After 1 it went on to write a different file. That is why
+  `check_touched` is off here.
+- The other 13 named a file or a commit that was not found. **None of them is a
+  confirmed catch.** The transcripts of 12 are gone. In the remaining one the
+  answer said the report would be built later: nothing false was claimed, and
+  the hook misread the line. An earlier version of this section counted that
+  case as right.
 
-**Not verified:** this packaged version in live sessions, the English phrase
-lists on real answers, and a rollout into a target project. What has run: the
-tests in `tests/`, and a replay of 1316 real answers in which the packaged
-`stop-unverified-cause` with the original phrase list agreed with the version
-in use every time; and one headless session in a throwaway project wired as
-above, where a false "I created" came back once and the corrected answer
-passed.
+So there is no evidence yet from real work that `stop-claimed-state` catches
+false claims. The tests and the session described below show only that it can.
+
+**Not verified:** this packaged version in live sessions beyond its first ten
+hours there (5 blocks by `stop-unverified-cause`, none by
+`stop-claimed-state`), the English phrase lists on real answers, and a rollout
+into a target project.
+What has run: the tests in `tests/`, and a replay of 1316 real answers in which
+the packaged `stop-unverified-cause` with the original phrase list agreed with
+the earlier version every time; and one headless session in a throwaway project
+wired as above, where a false "I created" came back once and the corrected
+answer passed.
