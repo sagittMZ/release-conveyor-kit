@@ -1,0 +1,28 @@
+{
+  "unverified_cause": {
+    "enabled": true,
+    "patterns": [
+      "(?:\\b(?:I|we)\\s+(?:(?:also|still|just|really|honestly)\\s+)?|(?:^|[.;:!?(]|(?:^|\\s)[-*])\\s*)(?:(?:did|have)\\s+not|(?:did|have)n['’]t)\\s+(?:yet\\s+|actually\\s+)?(?:look(?:ed)?\\s+(?:into|at|closely)|check(?:ed)?(?!\\s+(?:in|out)\\b)|investigat\\w*|dig|dug)\\b",
+      ",\\s*(?:(?:did|have)\\s+not|(?:did|have)n['’]t)\\s+(?:yet\\s+|actually\\s+)?(?:look(?:ed)?\\s+into|investigat\\w*|dig|dug)\\b",
+      "\\b(?:I|we)['’]ve\\s+not\\s+(?:yet\\s+|actually\\s+)?(?:looked|checked(?!\\s+(?:in|out)\\b)|investigated|dug)\\b",
+      "\\b(?:was|were|has|have)(?:\\s+not|n['’]t)\\s+(?:yet\\s+)?(?:been\\s+)?(?:investigated|looked\\s+into)\\b",
+      "(?:\\b(?:I|we)\\s+|(?:^|[.,;:!?(]|\\s-)\\s*)(?:can|could)\\s+(?:also\\s+)?(?:take\\s+a\\s+look|look\\s+into|investigate|dig\\s+into)\\b",
+      "\\b(?:happy|glad)\\s+to\\s+(?:take\\s+a\\s+look|look\\s+into|investigate|dig\\s+into)\\b",
+      "\\b(?:want|like)\\s+me\\s+to\\s+(?:take\\s+a\\s+look|look\\s+into|investigate|dig\\s+into)\\b"
+    ]
+  },
+  "claimed_state": {
+    "enabled": true,
+    "done_words": ["done", "created", "wrote", "written", "saved", "added", "committed", "updated", "fixed", "implemented", "rewrote", "rewritten", "generated", "edited", "pushed"],
+    "negations": [
+      "\\b(?:can)?not(?: yet)?(?: been| be)?",
+      "n['’]t(?: yet)?(?: been| be)?",
+      "\\bnever(?: been| be)?",
+      "\\b(?:to|will|would|should|can|could|must|may) be"
+    ],
+    "commit_words": ["commit"],
+    "min_bytes": 1,
+    "check_touched": false,
+    "log": null
+  }
+}

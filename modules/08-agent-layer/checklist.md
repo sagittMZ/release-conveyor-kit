@@ -13,3 +13,10 @@ Verified by applying the kit to a clean skeleton:
 - [ ] CONVEYOR-REPORT.md exists, every item falls into one of the four
       categories, and the manual steps are a numbered list.
 - [ ] The skeleton's PR pipeline is green.
+
+If the optional [stop-hooks/](stop-hooks/README.md) were turned on:
+
+- [ ] The other Stop hooks in `.claude/settings.json` are still there.
+- [ ] An answer with "I created `docs/no-such-file.md`" is sent back once and
+      the next stop passes.
+- [ ] An ordinary answer ends the turn with no message from the hooks.

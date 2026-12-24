@@ -11,6 +11,7 @@ their own agent this module plus a readable copy of the kit.
 | AGENTS.md | The invariant rules for the agent (scope guard, secrets, idempotency, verification gates, honest reporting). Loaded as the session's CLAUDE.md/AGENTS.md |
 | prompts/apply-kit.md | The master scenario: interview -> detection -> application in order -> end-to-end verification -> report -> handover to the owner |
 | templates/REPORT.template.md | The skeleton of the final report (applied+verified / applied+unverified / manual steps / skipped / secrets) |
+| stop-hooks/ | Optional, for everyday sessions in the project: two Stop hooks that send an answer back when it names no cause or claims a file or commit that is not there. See [stop-hooks/README.md](stop-hooks/README.md) |
 
 ## How the owner starts the application
 
@@ -40,6 +41,9 @@ them; mobile and stores last, because they have the longest owner-side loops.
 This module was ADDED by the kit in full (the donor has no equivalent, though
 the "rules + scenario + report" pattern is close in spirit to the donor's .ai/
 agents). It is verified by applying the kit to a clean skeleton.
+
+stop-hooks/ has its own Origin section: the hooks are proven in part, this
+packaging is not verified in a target project yet.
 
 ## Verification checklist
 
