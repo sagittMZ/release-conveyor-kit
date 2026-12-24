@@ -1,8 +1,8 @@
 {
   "meta": {
     "project": "release-conveyor-kit",
-    "updated": "2026-12-21",
-    "commit": "e96d84d",
+    "updated": "2026-12-23",
+    "commit": "ae4886a",
     "lang": "en"
   },
   "groups": [
@@ -198,13 +198,15 @@
       "id": "m08",
       "label": "08 agent-layer",
       "group": "release",
-      "desc": "Agent roles and prompts for applying the pipeline: AGENTS.md, apply-kit. Module order: 1-6-4-7-5-2-3.",
+      "desc": "Agent roles and prompts for applying the pipeline: AGENTS.md, apply-kit. Module order: 1-6-4-7-5-2-3. Plus two optional Stop hooks for everyday sessions: they send an answer back when it names no cause or claims a file or commit that is not there.",
       "files": [
         "modules/08-agent-layer/AGENTS.md",
-        "modules/08-agent-layer/prompts/apply-kit.md"
+        "modules/08-agent-layer/prompts/apply-kit.md",
+        "modules/08-agent-layer/stop-hooks/README.md"
       ],
       "tech": [
-        "prompts"
+        "prompts",
+        "python"
       ]
     },
     {
