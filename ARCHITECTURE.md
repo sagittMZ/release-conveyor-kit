@@ -580,3 +580,35 @@ and the demo animation stay English in all three versions. The Spanish
 translation enters as not verified (record 4) until a native speaker has read
 it. A third language is a new file, a new switch segment and one more name in
 the check, and needs no new record.
+
+### 22. The Stop hooks remind, they do not gate
+
+**Context.** Record 17 says done is proven, not declared, and gives that work
+to commands: a criteria file and an independent evaluator for tasks above a
+threshold. Everything below the threshold, which is most of a working day,
+still ended on the agent's word. Two Stop hooks that read the final answer had
+been in daily use on the owner's machine: one looks for "I did not look into
+it" where a cause belongs, the other compares claimed files and commits with
+the disk and git.
+
+**Decision.** Module 08 ships both as an option for the target project, with
+three limits that are part of the decision. A hook sends an answer back once
+and lets the second stop through, whatever it says. Any failure of the hook
+itself - a broken config, a timeout - lets the stop through too. And a check
+that real use showed to be mostly wrong ships switched off: "the file changed
+during this turn" caused 14 traceable blocks on its own, and 13 of them led to
+no edit. The phrases are configuration, not code, and the shipped set is
+English (record 13).
+
+**Alternatives.** Block until the claim is true - rejected: the hook matches
+words, it is sometimes wrong, and a wrong gate without a way out traps the
+session. A model as the judge of every answer - rejected: it puts a model call
+and its delay on every turn, and record 17 already has the evaluator for work
+that deserves one. Turning the hooks on in every rollout, as record 11 would
+have it - postponed until they have run in a target project.
+
+**Consequences.** An answer that is still wrong after the reminder reaches the
+reader, so the hooks replace neither CI nor the evaluator. False alarms cost
+one extra turn each, and the module README lists the known ones. A project
+whose agent answers in another language gets nothing from the hooks until
+someone adds its phrases.
