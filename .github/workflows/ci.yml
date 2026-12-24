@@ -76,7 +76,7 @@ jobs:
         run: bash .github/scripts/check-readme-translations.sh
 
   evals:
-    name: Command evals + arch-viz build
+    name: Command evals + arch-viz build + stop hooks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, SHA-pinned
@@ -90,6 +90,10 @@ jobs:
           # from their source of truth in module 09.
           diff -ru modules/09-prompt-library/commands .claude/commands
           echo "dogfood copies are byte-identical to module 09"
+      - name: Stop hooks (module 08)
+        run: |
+          set -euo pipefail
+          for t in modules/08-agent-layer/stop-hooks/tests/test_*.py; do python3 "$t"; done
       - name: Architecture data invariants
         run: |
           set -euo pipefail
