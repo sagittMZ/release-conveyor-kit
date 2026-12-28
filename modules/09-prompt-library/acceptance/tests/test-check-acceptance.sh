@@ -173,4 +173,25 @@ want "a deleted criterion" 2 "AC-2 was agreed in" --wording w.md
 cp "$T/open.md" "$T/w.md"; sed -i.bak 's/^- check: npm test -- invites/- check: true/' "$T/w.md"
 want "a weakened check" 2 "AC-1 was reworded since" --wording w.md
 
+# --state: the same twice, different after any kind of write
+S="$(mktemp -d)"; trap 'rm -rf "$T" "$S"' EXIT
+gs() { git -C "$S" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+state() { (cd "$S" && bash "$SUT" --state a.md 2>&1) || true; }
+gs init -q; printf 'a.md\nbuild/\n' > "$S/.gitignore"; echo x > "$S/code"; cp "$T/open.md" "$S/a.md"
+gs add .gitignore code; gs commit -qm one
+is() { if [ "$2" = "$3" ]; then OK=$((OK+1)); else BAD=$((BAD+1)); echo "FAIL $1: $2, wanted $3"; fi; }
+differs() { if [ "$(state)" != "$before" ]; then echo yes; else echo no; fi; }
+before="$(state)"
+is "nothing happened" "$(differs)" no
+is "a clean tree is exit 0" "$(cd "$S" && bash "$SUT" --state a.md >/dev/null 2>&1; echo $?)" 0
+mkdir "$S/build"; echo x > "$S/build/out"; is "ignored build output" "$(differs)" no
+echo y >> "$S/code"; is "an edited file" "$(differs)" yes
+is "a dirty tree is exit 1" "$(cd "$S" && bash "$SUT" --state a.md >/dev/null 2>&1; echo $?)" 1
+gs checkout -q code; echo n > "$S/new"; is "a new file" "$(differs)" yes; rm "$S/new"
+echo >> "$S/a.md"; is "the acceptance file outside git" "$(differs)" yes; cp "$T/open.md" "$S/a.md"
+is "everything put back" "$(differs)" no
+gs branch other; is "a new branch" "$(differs)" yes; gs branch -q -D other
+echo y >> "$S/code"; gs stash -q; is "a stash" "$(differs)" yes; gs stash drop -q
+gs commit -q --allow-empty -m two; is "a commit" "$(differs)" yes
+
 echo "$OK passed, $BAD failed"; [ "$BAD" -eq 0 ]

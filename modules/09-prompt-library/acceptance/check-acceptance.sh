@@ -7,11 +7,16 @@
 #
 # Usage:
 #   check-acceptance.sh [--wording] [FILE...]
+#   check-acceptance.sh --state [FILE...]
 #     FILE        acceptance files; default: every *.md in
 #                 ${ACCEPTANCE_DIR:-docs/acceptance} of the project
 #     --wording   also compare every criterion with the first committed version
 #                 of the file: a reworded or removed criterion with no
 #                 "amended:" line counts as invalid
+#     --state     print what an evaluation must not change: HEAD, branches,
+#                 stash, index, working tree and the files themselves. Run it
+#                 before and after and compare. Exit 1 when something is
+#                 uncommitted. Files git ignores are not covered, except FILE.
 #
 # Exit codes (the worst file wins):
 #   0  every criterion is pass or waived
@@ -21,12 +26,13 @@
 #   3  nothing to check: no acceptance file found
 set -euo pipefail
 
-usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,/^set -euo/p' "$0" | sed -n 's/^# \{0,1\}//p'; }
 
-WORDING=0; FILES=()
+WORDING=0; STATE=0; FILES=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --wording) WORDING=1; shift ;;
+    --state) STATE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; FILES+=("$@"); break ;;
     -*) echo "unknown flag: $1" >&2; exit 2 ;;
@@ -39,6 +45,21 @@ if [ "${#FILES[@]}" -eq 0 ]; then
   DIR="${ACCEPTANCE_DIR:-$ROOT/docs/acceptance}"
   for f in "$DIR"/*.md; do [ -f "$f" ] && FILES+=("$f"); done
   if [ "${#FILES[@]}" -eq 0 ]; then echo "no acceptance files in $DIR"; exit 3; fi
+fi
+
+if [ "$STATE" -eq 1 ]; then
+  git rev-parse -q --verify HEAD >/dev/null || { echo "no commit to evaluate" >&2; exit 2; }
+  dirty="$(git status --porcelain --untracked-files=all)"
+  echo "head      $(git rev-parse HEAD)"
+  echo "branches  $(git for-each-ref refs/heads | git hash-object --stdin)"
+  echo "stash     $(git stash list | git hash-object --stdin)"
+  echo "changes   $({ git diff --binary HEAD; git ls-files -o --exclude-standard -z | xargs -0 -r git hash-object --; } | git hash-object --stdin)"
+  for f in "${FILES[@]}"; do
+    [ -f "$f" ] || { echo "no such file: $f" >&2; exit 2; }
+    echo "file      $(git hash-object -- "$f") $f"
+  done
+  [ -z "$dirty" ] || { echo "uncommitted changes:"; printf '%s\n' "$dirty"; exit 1; }
+  exit 0
 fi
 
 # One line per criterion: id, state, title, check, evidence, waived, amended,

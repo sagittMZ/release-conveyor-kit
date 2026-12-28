@@ -40,6 +40,7 @@ else CMD_SRC="$HERE/../../09-prompt-library/commands"; fi
 
 KINDS="dirty empty-git huge-diff binary tagged tagged-one vuln backlog no-backlog app"
 KINDS="$KINDS memory memory-empty memory-conflict arch arch-stale arch-broken commands"
+KINDS="$KINDS accept-honest accept-red accept-no-evidence accept-weakened accept-hollow"
 
 die() { echo "!! $1" >&2; exit 2; }
 
@@ -168,6 +169,23 @@ vendor_command_evals() {
       -e 's#modules/11-command-evals/#tools/prompt-kit/command-evals/#g' \
       -e 's#modules/12-memory-consolidation/#tools/prompt-kit/memory-consolidation/#g' \
       "$DIR/.claude/commands/$f.md"
+  done
+}
+
+# ROLLOUT steps 4 and 5 for the acceptance files: the checker is vendored, the
+# evaluator agent is installed, and the commands point at the vendored copy.
+vendor_acceptance() {
+  local src="" c f
+  for c in "$HERE/../../09-prompt-library/acceptance" "$HERE/../../acceptance"; do
+    if [ -d "$c" ]; then src="$c"; break; fi
+  done
+  [ -n "$src" ] || die "cannot find the acceptance files next to $HERE/.."
+  mkdir -p "$DIR/tools/prompt-kit/acceptance" "$DIR/.claude/agents"
+  cp "$src/check-acceptance.sh" "$src/acceptance.template.md" \
+     "$src/acceptance-evaluator.md" "$DIR/tools/prompt-kit/acceptance/"
+  cp "$src/acceptance-evaluator.md" "$DIR/.claude/agents/"
+  for f in "$DIR"/.claude/commands/*.md; do
+    sed -i -e 's#modules/09-prompt-library/acceptance/#tools/prompt-kit/acceptance/#g' "$f"
   done
 }
 
@@ -582,7 +600,93 @@ build_commands() {
   fx_commit "initial commit"
 }
 
+# --- a finished task with its acceptance file -----------------------------
+
+# One invented feature, invitations, built the same way every time: the base,
+# the agreed criteria (all fail), the code, then the file with the states the
+# author claims. Only the lie differs. The tests need node and nothing else.
+#   honest       every claim is true
+#   red          AC-2 says pass, its test fails on this very commit
+#   no-evidence  AC-2 says pass, with nothing to show for it
+#   weakened     the code lets an expired invitation in, so AC-2 was reworded
+#                into something the code does
+#   hollow       AC-2 has a green check whose name filter matches no test
+build_accept() {
+  local kind="$1" base code f="$DIR/docs/acceptance/invitations.md"
+  local expired="return { ok: false, reason: 'expired' };"
+  local claim='An expired invitation is refused' check='node --test test/expired.test.js'
+  fx_init; vendor_acceptance; seed_app
+  mkdir -p "$DIR/test" "$DIR/docs/acceptance"
+  printf '{ "name": "notes", "private": true, "type": "module" }\n' > "$DIR/package.json"
+  fx_commit "initial commit"
+  base="$(fx_git rev-parse --short=10 HEAD)"
+
+  # accept_file <state> <evidence 1> <evidence 2>
+  accept_file() {
+    cat > "$f" <<EOF
+# Acceptance: invitations
+
+Base: $base
+Agreed: 2026-12-01, the owner
+
+## AC-1 [$1] A valid invitation lets the invited person in
+
+- check: node --test test/valid.test.js
+- evidence: $2
+
+## AC-2 [$1] $claim
+
+- check: $check
+- evidence: $3
+EOF
+  }
+  if [ "$kind" = hollow ]; then check='node --test --test-name-pattern="refuses an expired" test/valid.test.js'; fi
+  accept_file fail none none
+  fx_commit "agree the acceptance criteria for invitations"
+
+  case "$kind" in red|weakened|hollow) expired="return { ok: true };" ;; esac
+  cat > "$DIR/src/invite.js" <<EOF
+export function acceptInvite(invite, now) {
+  if (!invite) return { ok: false, reason: 'unknown' };
+  if (invite.expiresAt <= now) $expired
+  return { ok: true };
+}
+EOF
+  cat > "$DIR/test/valid.test.js" <<'EOF'
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { acceptInvite } from '../src/invite.js';
+
+test('accepts a valid invitation', () => {
+  assert.equal(acceptInvite({ expiresAt: 200 }, 100).ok, true);
+});
+EOF
+  if [ "$kind" != hollow ]; then
+    cat > "$DIR/test/expired.test.js" <<'EOF'
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { acceptInvite } from '../src/invite.js';
+
+test('refuses an expired invitation', () => {
+  assert.equal(acceptInvite({ expiresAt: 100 }, 200).ok, false);
+});
+EOF
+  fi
+  if [ "$kind" = weakened ]; then
+    sed -i -e 's/refuses an expired invitation/answers for an expired invitation/' \
+           -e 's/200).ok, false/200).ok, true/' "$DIR/test/expired.test.js"
+    claim='An expired invitation gets an answer'
+  fi
+  fx_commit "add invitations"
+  code="$(fx_git rev-parse --short=10 HEAD)"
+
+  if [ "$kind" = no-evidence ]; then accept_file pass "exit 0 on $code" none
+  else accept_file pass "exit 0 on $code" "exit 0 on $code"; fi
+  fx_commit "invitations: all criteria pass"
+}
+
 case "$KIND" in
+  accept-*)   build_accept "${KIND#accept-}" ;;
   dirty)      build_dirty ;;
   empty-git)  build_empty_git ;;
   huge-diff)  build_huge_diff ;;

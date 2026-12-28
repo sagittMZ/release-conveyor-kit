@@ -26,3 +26,4 @@ audit	y	y	MULTI
 eval-command	y	y	-
 consolidate-memory	n	y	-
 arch-viz	n	n	-
+evaluate	y	y	-
