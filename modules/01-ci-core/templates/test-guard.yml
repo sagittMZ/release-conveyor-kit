@@ -1,0 +1,39 @@
+# Release Conveyor Kit - module 01-ci-core
+# Shows removed and switched off tests on every push. Added by the kit.
+#
+# A workflow of its own, because ci.yml has path filters: a push that only
+# touches tests would not start it, and that is the push to look at.
+#
+# It warns. To make it a gate, add --strict to the last line - after a couple
+# of weeks of warnings, when you know how often it is wrong in your project.
+# A deliberate change passes with a line in a commit message:
+#   Tests-changed: <why>
+#
+# Parameterization:
+#   conveyor: test-guard.scriptPath (where test-guard.py was copied to)
+
+name: Test guard
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-guard:
+    name: Removed and switched off tests
+    # A branch of this repository is covered by its push; only a pull request
+    # from a fork has no push here.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the range is read from history
+          persist-credentials: false
+      - name: Compare the tests with the previous commit
+        run: python3 .github/scripts/test-guard.py --ci # conveyor: test-guard.scriptPath
