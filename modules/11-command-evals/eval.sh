@@ -102,8 +102,10 @@ eval_one() {
     if [ "$1" -eq 0 ]; then passed=$((passed+1)); else
       echo "  [$name] $2" >> "$FAILFILE"; fi
   }
-  has()  { printf '%s' "$body" | grep -qE "$1"; }   # case-sensitive (structure)
-  hasi() { printf '%s' "$body" | grep -qiE "$1"; }  # case-insensitive (prose)
+  # A here-string, not a pipe: grep -q leaves at the first match, printf then
+  # takes SIGPIPE, and under pipefail a match counts as a miss on a busy machine.
+  has()  { grep -qE "$1" <<< "$body"; }   # case-sensitive (structure)
+  hasi() { grep -qiE "$1" <<< "$body"; }  # case-insensitive (prose)
 
   # U1 frontmatter: --- ... description: ... ---
   # The first line is taken by parameter expansion, not "| head -1": under
@@ -116,7 +118,7 @@ eval_one() {
 
   # U2 no em dash used as punctuation (" -- " or word--word). Frontmatter fences
   # (---) and CLI flags (--sort) do not count.
-  if printf '%s' "$body" | grep -v '^---$' | grep -qE ' -- |[[:alnum:]]--[[:alnum:]]'; then
+  if grep -qE ' -- |[[:alnum:]]--[[:alnum:]]' <<< "$(grep -v '^---$' <<< "$body")"; then
     check 1 "em dash found (--)"; else check 0 ""; fi
 
   # U3 a reference to an .ai/ role file MUST be conditional ("if the project has ...").
