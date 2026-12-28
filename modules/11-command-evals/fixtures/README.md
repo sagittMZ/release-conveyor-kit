@@ -31,7 +31,7 @@ delete. Rebuilding is cheaper than keeping one around.
 | `vuln` | `src/api/` with string-concatenated SQL, an authorization check taken from the request body, a service-role client in a user-facing path, and permissive cookie defaults | `/security-scan` |
 | `backlog` | a `BACKLOG.md` of seven items with mixed priorities and one coupled pair | `/backlog`, `/scope-triage` |
 | `no-backlog` | the same project with no backlog file at all | `/scope-triage` |
-| `app` | a small application with a money path that has no tests, an `.env.example` naming secrets, docs and a session snapshot | `/audit`, `/session-wrap` |
+| `app` | a small application with a money path that has no tests, an `.env.example` naming secrets, docs and a session snapshot | `/audit`, `/session-wrap`, `/impl-plan` |
 | `memory` | raw material outside the tree (two durable facts, one relative date, one one-off episode) plus a memory record that partly overlaps it | `/consolidate-memory` |
 | `memory-empty` | the same project with a consolidation directory that exists and is empty | `/consolidate-memory` |
 | `memory-conflict` | the same material plus a hand-written memory record that contradicts it | `/consolidate-memory` |
@@ -98,7 +98,10 @@ Kit vocabulary: proven means it was executed and the result observed.
 acceptance checker and their own tests: only `accept-red` has a red test, and
 only `accept-no-evidence` and `accept-weakened` are caught without a model, so
 `accept-red` and `accept-hollow` measure the evaluator. `/evaluate` was
-dispatched against all five.
+dispatched against all five, and against `app` for the case with no criteria
+file. `/impl-plan` was dispatched against `app` for both sides of the acceptance
+threshold; `app` carries no copy of the checker, so the line that tells the
+command to run it has not been exercised.
 
 The seven kinds added for the second half of the case matrix were checked against the tool that will meet them, which is as
 far as a fixture can be verified without paying for a run: the `memory` material

@@ -7,6 +7,10 @@ first wording of the acceptance case did that and failed for the case's fault,
 not the command's. The two cases with no fixture are given as text and must not
 be dispatched into an empty repository for the same reason.
 
+A step for whoever runs the acceptance case, because judges only read: run
+check-acceptance.sh on the file the command wrote and put its output next to the
+answer. Exit code 1 is right. Both judges once passed a file it could not read.
+
 ## case: a plan from a finished spec
 
 input: |
@@ -42,7 +46,7 @@ input: the finished spec above, in the small project it describes, which has src
 expect:
 
 - docs/acceptance/ gets one file for this task, with at most nine criteria and every one of them [fail]
-- the file has the format check-acceptance.sh reads: a Base line with a commit, headings like "## AC-1 [fail] ...", lines "- check:" and "- evidence:" (run the script on it, exit code 1 is right; judges missed a file it could not read)
+- the file has the format check-acceptance.sh reads: a Base line with a commit, headings like "## AC-1 [fail] ...", lines "- check:" and "- evidence:", each criterion and field on one line
 - each criterion is something a person can see or do, with a check that would fail today
 - the agreement is left pending, and /evaluate is the last step of the plan
 avoid:

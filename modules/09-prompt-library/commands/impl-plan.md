@@ -28,14 +28,22 @@ the project already has). A script reads this file, so the format is fixed:
 
     ## AC-1 [fail] <what I can see or do when this works>
 
-    - check: <a command, or "manual - ...">
+    - check: <a command that fails today>
     - evidence: none
+
+    ## AC-2 [fail] <what only a device or a person can show>
+
+    - check: manual - <device, steps, what must be seen>
+    - evidence: none
+
+A criterion and each field take one line, however long: the script reads lines,
+not paragraphs. Base is a commit that exists; in a repository with none, say so
+and write no file.
 
 If modules/09-prompt-library/acceptance/check-acceptance.sh is there, run it on
 the file: exit code 1 is right, 2 means the format is broken and has to be fixed.
 Nine criteria at most, each one something I can see or do, every one starting
-as [fail], each with the check that proves it: a command, or "manual - ..." for
-what only a device or a person can show. Leave "Agreed: pending" until I approve
+as [fail], each with the check that proves it. Leave "Agreed: pending" until I approve
 the plan; then put the date and my words there and commit the file before the
 first commit with code, or nobody can tell later whether the criteria were
 loosened. This file is the one exception to writing nothing yet. Make /evaluate

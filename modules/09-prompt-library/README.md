@@ -142,9 +142,14 @@ provider-independent; only the "escalate it" blocks (CLAUDE.md, skills, hooks)
 are Claude-specific.
 
 The acceptance files and `/evaluate` are the kit's own (records 17 and 23). The
-checker has 80 tests. On 2026-12-28 `/evaluate` ran on its six cases and two
+checker has 86 tests. On 2026-12-28 `/evaluate` ran on its six cases and two
 judges passed all six: it caught a false pass, a missing proof, a weakened
-criterion and a check that ran no test, and changed nothing but the criteria
-file. The same run showed `/impl-plan` writing the file in a format the checker
-could not read; the format is part of the command since then. No real task has
-gone through any of it yet: **not verified**.
+criterion and a check that ran no test. It changed no code and committed
+nothing; the criteria file was the only tracked file it touched. Five of the six
+sessions also left a session snapshot in the repository, because the operator's
+own global instructions ask for one (the environment effect described in
+module 11). The same run showed `/impl-plan` writing the file in a format the
+checker could not read. The format is part of the command since then, a test
+holds the two together, and one more run wrote a readable file; the wording has
+been edited once more after that run. No real task has gone through any of it
+yet: **not verified**.
