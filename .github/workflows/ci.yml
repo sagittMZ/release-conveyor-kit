@@ -94,6 +94,8 @@ jobs:
         run: |
           set -euo pipefail
           for t in modules/08-agent-layer/stop-hooks/tests/test_*.py; do python3 "$t"; done
+      - name: Acceptance file checker (module 09)
+        run: bash modules/09-prompt-library/acceptance/tests/test-check-acceptance.sh
       - name: Architecture data invariants
         run: |
           set -euo pipefail
