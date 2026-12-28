@@ -10,7 +10,7 @@
 #   Tests-changed: <why>
 #
 # Parameterization:
-#   conveyor: test-guard.scriptPath (where test-guard.py was copied to)
+#   conveyor: ci.developBranch, ci.mainBranch
 
 name: Test guard
 
@@ -25,8 +25,8 @@ permissions:
 jobs:
   test-guard:
     name: Removed and switched off tests
-    # A branch of this repository is covered by its push; only a pull request
-    # from a fork has no push here.
+    # A push to a branch is compared with the point where it left develop or
+    # main, so it covers its pull request; only one from a fork has no push here.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -36,4 +36,4 @@ jobs:
           fetch-depth: 0 # the range is read from history
           persist-credentials: false
       - name: Compare the tests with the previous commit
-        run: python3 .github/scripts/test-guard.py --ci # conveyor: test-guard.scriptPath
+        run: python3 .github/scripts/test-guard.py --ci --main develop,main # conveyor: ci.developBranch, ci.mainBranch

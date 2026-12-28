@@ -78,10 +78,12 @@ jobs:
   test-guard:
     name: Removed and switched off tests
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, SHA-pinned
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Compare the tests with the previous commit (warns only)
         run: python3 modules/01-ci-core/test-guard/test-guard.py --ci
 

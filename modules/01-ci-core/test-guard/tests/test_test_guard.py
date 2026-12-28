@@ -121,11 +121,15 @@ class Guard(unittest.TestCase):
                 ("it.skip('n', f);", "skip"), ("test.only('n', f);", "only"),
                 ("test.fixme('n', f);", "fixme"), ("describe.skip('n', f);", "skip"),
                 ("test.describe.only('n', f);", "only"), ("xit('n', f);", "skip"),
-                ("fit('n', f);", "only"), ("it.todo('n');", "todo"),
+                ("fit('n', f);", "only"),
                 ("it.concurrent.skip('n', f);", "skip"), ("it.skip.each([1, 2])('n', f);", "skip"),
                 ("test('n', () => { test.skip(); });", "skip"),
                 ("test('n', () => { test.fixme(true, 'broken'); });", "fixme"),
-                ("it\n  .skip(\n  'n', f);", "skip")):
+                ("it\n  .skip(\n  'n', f);", "skip"),
+                ("it('n', { skip: true }, f);", "skip"), ("it('n', { timeout: 5, only: true }, f);", "only"),
+                ("test('n', { skip: 'broken' }, f);", "skip"), ("it.skipIf(true)('n', f);", "skip"),
+                ("it.runIf(false)('n', f);", "skip"),
+                ("const r = /`/;\nit.skip('n', f);", "skip"), ("const r = s.split(/['\"`]/);\nit.skip('n', f);", "skip")):
             with self.subTest(code):
                 self.js(code + "\n")
                 self.check("test switched off (%s)" % kind)
@@ -136,6 +140,9 @@ class Guard(unittest.TestCase):
                 "test.skip(({ browserName }) => browserName !== 'chromium', 'only there');",
                 "it.skipIf(process.env.CI)('n', f);", "// it.skip('n', f)", "/* test.only('n') */",
                 "it('talks about it.skip(\"x\") in its name', f);", "const s = `it.only('n')`;",
+                "it('n', { skip: process.env.CI }, f);", "it('n', { timeout: 5 }, () => { x({ skip: true }); });",
+                "it.skipIf(false)('n', f);", "it.runIf(true)('n', f);", "fit(model, data);", "it.todo('later');",
+                "const half = a / 2; it('n', f); const b = c / 2;",
                 "queue.test.skip('n');", "page.skip('n');", "submit('n'); audit.only('n');"):
             with self.subTest(code):
                 self.js(code + "\n")
@@ -144,6 +151,10 @@ class Guard(unittest.TestCase):
     def test_js_switching_an_existing_test_off(self):
         self.commit({"src/a.test.ts": A.replace("it('adds'", "it.skip('adds'")})
         self.assertNotIn("fewer", self.check("test switched off (skip)", "adds"))
+
+    def test_js_turning_a_test_into_a_todo(self):
+        self.commit({"src/a.test.ts": A.replace("it('adds', () => { expect(1).toBe(1); })", "it.todo('adds')")})
+        self.check("test switched off (todo)", "adds")
 
     def test_js_already_off_is_not_news(self):
         base = self.commit({"src/a.test.ts": A + "it.skip('old', f);\n"})
@@ -163,6 +174,10 @@ class Guard(unittest.TestCase):
                 (PY.replace("def test_two", "@pytest.mark.xfail(reason='x')\ndef test_two"), "xfail"),
                 (PY + "    pytest.skip('later')\n", "skip"),
                 (PY + "\npytestmark = pytest.mark.skip\n", "skip"),
+                (PY.replace("def test_two", "@pytest.mark.skipif(True, reason='x')\ndef test_two"), "skip"),
+                (PY.replace("def test_two", "@pytest.mark.xfail(True, reason='x')\ndef test_two"), "xfail"),
+                (PY + "    raise unittest.SkipTest('x')\n", "skip"),
+                ("\ufeff" + PY + "    pytest.skip('later')\n", "skip"),
                 (PY + "\n@unittest.skip('x')\nclass TestX:\n    def test_three(self):\n        pass\n", "skip")):
             with self.subTest(text):
                 self.py(text)
@@ -191,6 +206,10 @@ class Guard(unittest.TestCase):
         self.commit({"src/a.test.ts": None}, "drop it\n\nTests-changed:\nmore text")
         self.check("test file removed")
 
+    def test_neither_does_the_placeholder(self):
+        self.commit({"src/a.test.ts": None}, "drop it\n\nTests-changed: <why>")
+        self.check("test file removed")
+
     def test_only_warns_by_default(self):
         self.commit({"src/a.test.ts": None})
         code, out = self.run_guard("--base", self.base)
@@ -202,15 +221,22 @@ class Guard(unittest.TestCase):
         out = self.check("test switched off")
         self.assertFalse([l for l in out.splitlines() if l.strip().startswith("::error::")], out)
 
+    def test_names_cannot_carry_old_commands_or_links(self):
+        self.js("it.skip('x ##[error]forged [ok](https://e.example) ![i](https://e.example/i)', f);\n")
+        out = self.check("test switched off")
+        for bad in ("##[", "](", "https://"):
+            self.assertNotIn(bad, out)
+
     def test_bad_usage_and_bad_commit(self):
         self.assertEqual(self.run_guard()[0], 2)
         self.assertEqual(self.run_guard("--base", "nope")[0], 2)
 
     # --- the range on GitHub ---
 
-    def push(self, before, *args):
+    def push(self, before, *args, ref=None):
+        ref = ref or self.git("symbolic-ref", "HEAD")
         return self.run_guard("--ci", *args, event={
-            "before": before, "repository": {"default_branch": "main"}})
+            "ref": ref, "before": before, "repository": {"default_branch": "main"}})
 
     def test_push(self):
         self.commit({"src/a.test.ts": None})
@@ -234,6 +260,48 @@ class Guard(unittest.TestCase):
         for before in (old, "1" * 40):  # still around, and already collected
             code, out = self.push(before, "--strict")
             self.assertEqual(code, 1, out)
+
+    def test_a_finding_on_a_branch_survives_the_next_push(self):
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.git("checkout", "-q", "-b", "work")
+        first = self.commit({"src/a.test.ts": None})
+        self.git("update-ref", "refs/remotes/origin/work", first)
+        self.commit({"src/a.ts": "something else"})
+        code, out = self.push(first, "--strict")
+        self.assertEqual(code, 1, out)
+
+    def test_an_explanation_on_develop_does_not_cover_a_branch(self):
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.git("checkout", "-q", "-b", "develop")
+        dev = self.commit({"tests/test_a.py": None}, "x\n\nTests-changed: python is gone")
+        self.git("update-ref", "refs/remotes/origin/develop", dev)
+        self.git("checkout", "-q", "-b", "work")
+        self.commit({"src/a.test.ts": None})
+        code, out = self.push("0" * 40, "--strict", "--main", "develop, main")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("test_a.py", out)
+
+    def test_push_to_develop_starts_where_it_was(self):
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.git("checkout", "-q", "-b", "develop")
+        old = self.commit({"tests/test_a.py": None})
+        self.commit({"src/a.ts": "more"})
+        code, out = self.push(old, "--strict", "--main", "develop,main")
+        self.assertEqual(code, 0, out)
+
+    def test_a_new_branch_with_no_commits(self):
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.git("checkout", "-q", "-b", "work")
+        code, out = self.push("0" * 40, "--strict")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("::warning", out)
+
+    def test_force_push_to_main(self):
+        old = self.commit({"src/a.ts": "old"})
+        self.git("reset", "-q", "--hard", self.base)
+        self.commit({"src/a.test.ts": None})
+        code, out = self.push(old, "--strict")
+        self.assertEqual(code, 1, out)
 
     def test_nothing_to_compare_with_is_said_aloud(self):
         code, out = self.push("0" * 40)

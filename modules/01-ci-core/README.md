@@ -12,7 +12,7 @@ branches. npm caching, concurrency cancellation of stale runs, a test summary.
   jobs. Typecheck is not a separate step: `npm run build` is `tsc -b && vite
   build`, so the build is the type check (the donor's pattern).
 
-- **Added by the kit:** the test guard. Its script has run: 27 tests, and a
+- **Added by the kit:** the test guard. Its script has run: 35 tests, and a
   replay over 60 days of four repositories, commit by commit (3 of 832 commits
   reported, all three real: two with fewer tests, one new `fixme`; two
   conditional skips and a renamed test file stayed quiet). The workflow around
@@ -36,11 +36,20 @@ uses no model and runs nothing from the repository.
 
 - It warns. Add `--strict` in the workflow to make it a gate, after a couple of
   weeks of watching how often it is wrong in your project.
-- A deliberate change passes with a line in a commit message of the push:
-  `Tests-changed: <why>`. That makes it visible. It does not stop anybody who
-  wants to get around it.
-- It does not see a loosened assertion, or a test swapped for a weaker one: the
-  count stays the same. `/evaluate` (module 09) reads the diff for that.
+- A deliberate change passes with a line in a commit message of the compared
+  range: `Tests-changed:` and the reason. That makes it visible. It does not stop
+  anybody who wants to get around it.
+- A push to any other branch is compared with the point where it left the
+  nearest of the branches in `--main`, so a finding stays until it is explained.
+  A push straight to one of those branches is compared with what was there
+  before: that warning lives in one run, the next push does not repeat it.
+- It does not see: a loosened assertion, or a test swapped for a weaker one (the
+  count stays the same); tests excluded in a config file (`exclude`,
+  `testIgnore`, `addopts`) or in the `test` script; `t.skip()` and `this.skip()`
+  inside a test, `pytest.param(marks=...)`, `__test__ = False`; a condition that
+  is always true without being the literal `true`. `/evaluate` (module 09) reads
+  that diff for the tasks that deserve it.
+- Known false alarm: several tests folded into one `it.each` count as fewer.
 - It is a workflow of its own because `ci.yml` has path filters, and a push that
   only touches tests would not start it.
 
@@ -53,7 +62,6 @@ The `# conveyor: <key>` markers in the template show what to change:
 - `project.nodeVersion` - the Node version (24 by default).
 - `ci.lintCommand`, `ci.buildCommand` - the commands, if they differ from
   npm run lint / npm run build.
-- `test-guard.scriptPath` - where the test guard script was copied to.
 - the path filters in `on.push.paths` - adjust to the project's structure (or
   delete the block entirely to always run).
 
@@ -73,7 +81,10 @@ still never gets committed to the repository.
 1. If `.github/workflows/` already has CI with lint/test/build, do NOT
    duplicate it: compare the coverage and add the missing jobs to the existing
    file (idempotency).
-2. Copy the template and replace the values at the `# conveyor:` markers.
+2. Copy the template and replace the values at the `# conveyor:` markers. Copy
+   `templates/test-guard.yml` next to it and `test-guard/test-guard.py` to
+   `.github/scripts/`; it stays a workflow of its own even when the project
+   already has CI. Leave it warning, without `--strict`.
 3. Check that the package.json scripts exist - `lint`, `build` - and that vitest
    is installed. If there are no unit tests at all, comment out the `unit` job
    and record a TODO in the application report (do not fail on an empty

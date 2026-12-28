@@ -14,13 +14,20 @@ TypeScript (vitest, jest, Playwright, node:test) and Python (pytest, unittest).
 
 A deliberate change passes with a line in any commit message of the range:
   Tests-changed: <why>
-It makes the change visible, it does not stop anybody determined. A loosened
-assertion is NOT detected, and neither is a test replaced by a weaker one: the
-number stays the same. That takes a reader.
+It makes the change visible, it does not stop anybody determined. NOT detected:
+a loosened assertion, a test replaced by a weaker one, tests excluded in a
+config file or in the test script, t.skip() and this.skip() inside a test, and
+conditions that are always true but not written as the literal true.
 
 Usage:
   test-guard.py --base <sha> [--head <sha>] [--strict]
-  test-guard.py --ci [--strict]     take the range from the GitHub event
+  test-guard.py --ci [--strict] [--main develop,main]
+                                    take the range from the GitHub event
+
+--main names the branches others start from (default: the default branch). A
+push to one of them is compared with what was there before. Any other branch is
+compared with the point where it left the nearest of them, so a finding stays
+until it is explained instead of vanishing with the next push.
 
 Exit codes: 0 nothing found, or found without --strict, or explained;
 1 found with --strict; 2 bad usage or git failed.
@@ -36,12 +43,14 @@ from collections import Counter
 
 JS_FILE = re.compile(r"(\.(test|spec)\.[cm]?[jt]sx?$)|((^|/)__tests__/.*\.[cm]?[jt]sx?$)")
 PY_FILE = re.compile(r"(^|/)(test_[^/]*|[^/]*_test)\.py$")
-TRAILER = re.compile(r"^Tests-changed:[ \t]*(\S.*)$", re.M | re.I)
+TRAILER = re.compile(r"^Tests-changed:[ \t]*([^\s<].*)$", re.M | re.I)
 
 JS_CALL = re.compile(
     r"(?<![\w$.])(?P<root>it|test|describe|suite|xit|xtest|xdescribe|fit|fdescribe)"
     r"(?P<mods>(?:\s*\.\s*(?:describe|only|skip|fixme|fail|fails|failing|todo|concurrent"
     r"|sequential|serial|parallel|each|for|skipIf|runIf|todoIf)\b)*)\s*(?=[(`])")
+OPTION = re.compile(r"\b(skip|todo|only|fails)\s*:\s*(?:true\b|['\"`])")
+REGEX_AFTER = re.compile(r"(^|[(,=:\[!&|?{};+\n]|\breturn|\btypeof|=>)\s*$")
 OFF = ("skip", "fixme", "only", "todo", "fail", "fails", "failing")
 
 
@@ -53,7 +62,7 @@ def git(*args, check=True):
 
 
 def blank_js(src):
-    """Comments and string contents become spaces, offsets stay the same."""
+    """Comments, string and regex contents become spaces, offsets stay the same."""
     out, i, n = list(src), 0, len(src)
     while i < n:
         c, two = src[i], src[i:i + 2]
@@ -63,6 +72,15 @@ def blank_js(src):
         elif two == "/*":
             j = src.find("*/", i + 2)
             j = n if j < 0 else j + 2
+        elif c == "/" and REGEX_AFTER.search(src[max(0, i - 40):i]):
+            j, cls = i + 1, False
+            while j < n and src[j] != "\n" and (cls or src[j] != "/"):
+                cls = src[j] == "[" or (cls and src[j] != "]")
+                j += 2 if src[j] == "\\" else 1
+            if j >= n or src[j] == "\n":
+                i += 1  # a division after all
+                continue
+            i, j = i + 1, j
         elif c in "'\"`":
             j = i + 1
             while j < n and src[j] != c:
@@ -107,6 +125,11 @@ def scan_js(src):
         root = m.group("root")
         mods = re.findall(r"\w+", m.group("mods"))
         i = m.end()
+        always = None
+        if mods and mods[-1] in ("skipIf", "runIf", "todoIf"):
+            literal = re.match(r"\(\s*(true|false)\s*\)", code[i:])
+            if literal and (literal.group(1) == "true") == (mods[-1] != "runIf"):
+                always = "todo" if mods[-1] == "todoIf" else "skip"
         # each(...)("name") and skipIf(cond)("name"): the name is one call later
         if mods and mods[-1] in ("each", "for", "skipIf", "runIf", "todoIf"):
             i = closing(code, i)
@@ -118,12 +141,18 @@ def scan_js(src):
         while j < len(code) and code[j].isspace():
             j += 1
         first = code[j] if j < len(code) else ""
-        name = None
+        name, option = None, None
         if first and first in "'\"`":
             end = code.find(first, j + 1)
             name = src[j + 1:end if end > 0 else None]
+            opts = re.match(r"\s*,\s*(?={)", code[end + 1:]) if end > 0 else None
+            if opts:  # node:test and vitest: it("name", { skip: true }, fn)
+                at = end + 1 + opts.end()
+                option = OPTION.search(code[at:closing(code, at)])
+        elif root in ("fit", "xit", "xtest", "fdescribe", "xdescribe"):
+            continue  # fit(model, data) is somebody's own function
         group = root in ("describe", "suite", "xdescribe", "fdescribe") or "describe" in mods
-        kind = next((x for x in mods if x in OFF), None)
+        kind = next((x for x in mods if x in OFF), None) or always or (option and option.group(1))
         if root in ("xit", "xtest", "xdescribe"):
             kind = "skip"
         elif root in ("fit", "fdescribe"):
@@ -159,6 +188,10 @@ def dotted(node):
 def py_mark(node):
     """The kind when a decorator or a mark switches a test off for good."""
     name = dotted(node)
+    always = isinstance(node, ast.Call) and node.args \
+        and isinstance(node.args[0], ast.Constant) and node.args[0].value is True
+    if always and name.split(".")[-1] in ("skipif", "skipIf"):
+        return "skip"
     if name in ("pytest.mark.skip", "mark.skip", "unittest.skip", "skip"):
         return "skip"
     if name in ("unittest.expectedFailure", "expectedFailure"):
@@ -166,19 +199,22 @@ def py_mark(node):
     if name in ("pytest.mark.xfail", "mark.xfail"):
         conditional = isinstance(node, ast.Call) and (
             node.args or any(k.arg == "condition" for k in node.keywords))
-        return None if conditional else "xfail"
+        return "xfail" if always or not conditional else None
     return None
 
 
 def scan_py(src):
     try:
-        tree = ast.parse(src)
+        tree = ast.parse(src.lstrip("\ufeff"))
     except (SyntaxError, ValueError):
         return re.findall(r"^\s*(?:async\s+)?def\s+(test\w*)", src, re.M), []
     names, off = [], []
 
     def calls(body, where):
         for st in body:
+            if isinstance(st, ast.Raise) and st.exc is not None \
+                    and dotted(st.exc) in ("unittest.SkipTest", "SkipTest"):
+                off.append(("skip", where))
             if isinstance(st, ast.Expr) and isinstance(st.value, ast.Call):
                 called = dotted(st.value)
                 if called in ("pytest.skip", "pytest.xfail", "self.skipTest"):
@@ -242,6 +278,8 @@ def compare(base, head):
         findings.append(("%d fewer tests in the files of this range" % (total0 - total1),
                          ["%s: %d -> %d" % x for x in per_file if x[2] < x[1]]))
     for (kind, what), n in sorted((off_after - off_before).items(), key=str):
+        if kind == "todo" and not before[what]:
+            continue  # a plan for a new test, nothing was switched off
         findings.append(("test switched off (%s)%s" % (kind, " x%d" % n if n > 1 else ""), [what]))
     return findings
 
@@ -255,7 +293,7 @@ def merge_base(a, b):
     return out.strip() if out else None
 
 
-def ci_range():
+def ci_range(mains):
     """-> (base, head) of the GitHub event, base None when it cannot be told."""
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
         ev = json.load(fh)
@@ -265,19 +303,22 @@ def ci_range():
     head = git("rev-parse", "HEAD").strip()
     old = ev.get("before") or ""
     known = exists(old)
-    if known and merge_base(old, head) == git("rev-parse", old).strip():
-        return old, head
-    # a new branch or a force-push: from where the branch left the main one
-    main = "origin/" + ((ev.get("repository") or {}).get("default_branch") or "main")
-    fork = merge_base(main, head)
-    if fork and fork != head:
-        return fork, head
+    mains = mains or [(ev.get("repository") or {}).get("default_branch") or "main"]
+    branch = re.sub(r"^refs/heads/", "", ev.get("ref") or "")
+    if branch not in mains:
+        # from where it left the nearest of the main branches, on every push
+        forks = [f for f in (merge_base("origin/" + m, head) for m in mains) if f]
+        if forks:
+            return min(forks, key=lambda f: int(git("rev-list", "--count", f + ".." + head))), head
+    # a main branch: what was there before, after a force-push the common ancestor
     return (merge_base(old, head) if known else None), head
 
 
 def clean(s):
-    """Names come from the repository: keep them on one line and harmless."""
+    """Names and messages come from the repository, from a fork even: one line,
+    no ##[command] for the runner, no link, picture or tag for the summary."""
     s = re.sub(r"[\x00-\x1f\x7f]+", " ", str(s)).replace("`", "'").replace("<", "&lt;")
+    s = s.replace("[", "(").replace("]", ")").replace("://", ": //")
     return s if len(s) <= 160 else s[:157] + "..."
 
 
@@ -287,10 +328,11 @@ def main():
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--ci", action="store_true")
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--main", default="", help="comma separated, with --ci")
     a = ap.parse_args()
     if a.ci == bool(a.base):
         ap.error("give either --base or --ci")
-    base, head = ci_range() if a.ci else (a.base, a.head)
+    base, head = ci_range([m.strip() for m in a.main.split(",") if m.strip()]) if a.ci else (a.base, a.head)
     lines, code = [], 0
     if base is None:
         lines.append("test-guard: no earlier commit to compare with, nothing was checked")
