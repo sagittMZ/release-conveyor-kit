@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:8d2755c58f39 -->
+<!-- translated-from: README.md sha256:811b229f5f4f -->
 <p align="right"><a href="README.md"><img src="docs/assets/lang-en.svg" alt="English" width="46" height="28"></a><a href="README.ru.md"><img src="docs/assets/lang-ru-on.svg" alt="Русский" width="46" height="28"></a><a href="README.es.md"><img src="docs/assets/lang-es.svg" alt="Español" width="46" height="28"></a></p>
 
 # Release Conveyor Kit
@@ -111,7 +111,7 @@ CI, сборки под Android и iOS, инструкции для сторов
 | `/session-wrap` | Завершает сессию коротким снимком, с которого начнётся следующая |
 | `/handoff` | Пишет стартовый промпт для следующей сессии |
 
-Ещё шесть (`/audit`, `/backlog`, `/scope-triage`, `/eval-command`,
+Ещё семь (`/evaluate`, `/audit`, `/backlog`, `/scope-triage`, `/eval-command`,
 `/consolidate-memory`, `/arch-viz`) и меню из 21 готового промпта по фазам
 проекта лежат в [modules/09-prompt-library/](modules/09-prompt-library/).
 Разобранные примеры: [docs/prompt-kit-guide.md](docs/prompt-kit-guide.md).

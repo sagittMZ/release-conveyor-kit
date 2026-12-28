@@ -612,3 +612,48 @@ reader, so the hooks replace neither CI nor the evaluator. False alarms cost
 one extra turn each, and the module README lists the known ones. A project
 whose agent answers in another language gets nothing from the hooks until
 someone adds its phrases.
+
+### 23. Acceptance is a file, its judge has no editor, and CI watches the tests
+
+**Context.** Record 17 chose default-fail criteria and an independent
+evaluator, and left the format, the threshold and the evaluator's setup open.
+Two facts narrowed the choice. A probe on Claude Code 2.1.358 showed that an
+agent file with a list of tools really leaves the subagent without an editor,
+and that the same subagent still changed a file through Bash. And 60 days of
+history in four repositories (832 commits) held no clear case of a test quietly
+weakened, so whatever watches the tests has to be cheap.
+
+**Decision.** Four parts.
+
+- *The file.* Markdown in `docs/acceptance/`, one per task, nine criteria at
+  most. States are fail, pass and waived. Pass needs evidence: exit code and
+  commit for a command, a date for a manual check. Waived needs the user's
+  words. "Could not check" stays fail. The wording changes only on the user's
+  word and is compared with the first committed version. A script checks all of
+  that without a model.
+- *The threshold.* More than one session of work, or sign-in, user data,
+  migrations, a release, or the user asks. `/impl-plan` writes the file; there
+  is no command for it.
+- *The evaluator.* `/evaluate` starts a subagent that gets the file and the
+  commit and not the author's account, has no editing tools and runs on a model
+  of its own. It works in the repository itself, because a copy has no installed
+  dependencies. HEAD, branches, stash and the tree are therefore compared before
+  and after, and a difference voids the result.
+- *The tests.* `test-guard` in module 01 reports a removed test file, fewer
+  tests, and an unconditional skip, only, fixme or xfail. It runs on push, not
+  only on pull requests, and warns until a project decides otherwise.
+
+**Alternatives.** Criteria in JSON - sturdier for a script, unreadable on a
+phone for the person who has to agree to them. A third Stop hook - rejected
+with record 22: it cannot tell a promise from a result. A separate freshness
+check for evidence - not needed, the evaluator runs the checks again on the
+commit under test. A model that reads test diffs in CI - a cost on every push
+for something that was not found once; the evaluator reads that diff for the
+tasks that deserve it.
+
+**Consequences.** A large task costs one more file and one more agent run. The
+ban on editing rests on a comparison, not on a sandbox: files git ignores are
+not covered. The guard does not see a loosened assertion or a test replaced by
+a weaker one. If the first five large tasks bring no justified disagreement
+between the evaluator and the author, the evaluator becomes something to run on
+request and the file stays.

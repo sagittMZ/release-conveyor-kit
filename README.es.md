@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha256:8d2755c58f39 -->
+<!-- translated-from: README.md sha256:811b229f5f4f -->
 <p align="right"><a href="README.md"><img src="docs/assets/lang-en.svg" alt="English" width="46" height="28"></a><a href="README.ru.md"><img src="docs/assets/lang-ru.svg" alt="Русский" width="46" height="28"></a><a href="README.es.md"><img src="docs/assets/lang-es-on.svg" alt="Español" width="46" height="28"></a></p>
 
 # Release Conveyor Kit
@@ -111,7 +111,7 @@ En cualquier otro stack esta parte no aplica; las dos primeras sí.
 | `/session-wrap` | Cierra la sesión con un resumen breve desde el que empieza la siguiente |
 | `/handoff` | Escribe el prompt de arranque para la siguiente sesión |
 
-Hay seis más (`/audit`, `/backlog`, `/scope-triage`, `/eval-command`,
+Hay siete más (`/evaluate`, `/audit`, `/backlog`, `/scope-triage`, `/eval-command`,
 `/consolidate-memory`, `/arch-viz`) y un menú de 21 prompts listos por fase
 del proyecto en [modules/09-prompt-library/](modules/09-prompt-library/).
 Ejemplos comentados: [docs/prompt-kit-guide.md](docs/prompt-kit-guide.md).

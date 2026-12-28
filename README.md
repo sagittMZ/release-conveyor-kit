@@ -103,7 +103,7 @@ On any other stack this part does not apply; the first two do.
 | `/session-wrap` | Ends a session with a short snapshot the next one starts from |
 | `/handoff` | Writes the kickoff prompt for the next session |
 
-Six more (`/audit`, `/backlog`, `/scope-triage`, `/eval-command`,
+Seven more (`/evaluate`, `/audit`, `/backlog`, `/scope-triage`, `/eval-command`,
 `/consolidate-memory`, `/arch-viz`) and a menu of 21 ready prompts by project
 phase are in [modules/09-prompt-library/](modules/09-prompt-library/). Worked
 examples: [docs/prompt-kit-guide.md](docs/prompt-kit-guide.md).

@@ -10,8 +10,9 @@ no paid jobs.
 Added by the kit - this module has no donor. Verified by dogfooding: layer 1
 gates this repository's own CI in `--strict` mode, and the full layer 2
 protocol (real dispatches into stamped fixtures, two independent judges) has
-been run against the kit's own 14 commands - the agreement and bias numbers in
-ARCHITECTURE.md record 15 come from that run.
+been run against the 14 commands the kit had at the time - the agreement and
+bias numbers in ARCHITECTURE.md record 15 come from that run. `/evaluate` came
+later and has cases, but no scored run yet.
 
 ## Philosophy: programmatic first, judge selectively
 

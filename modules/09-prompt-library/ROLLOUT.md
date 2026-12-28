@@ -38,13 +38,16 @@ KIT_STAMP="release-conveyor-kit@$(git -C $KIT rev-parse --short HEAD) $(date +%F
    apart with no way to notice. How to stamp is in the steps below; reconciling
    later: tools/prompt-kit/check-provenance.sh.
 
-1. COMMANDS (14) -> .claude/commands/ as REAL files (not symlinks into the kit):
+1. COMMANDS (15) -> .claude/commands/ as REAL files (not symlinks into the kit):
    copy $KIT/modules/09-prompt-library/commands/*.md.
    The list: spec, precommit, session-wrap, release-notes, security-scan,
-   edge-cases, backlog, scope-triage, handoff, impl-plan, audit, eval-command,
-   consolidate-memory, arch-viz.
+   edge-cases, backlog, scope-triage, handoff, impl-plan, evaluate, audit,
+   eval-command, consolidate-memory, arch-viz.
    Into every copied file add this line to the frontmatter (after description:):
    provenance: $KIT_STAMP
+   /evaluate starts an agent of its own: copy
+   $KIT/modules/09-prompt-library/acceptance/acceptance-evaluator.md to
+   .claude/agents/ and add the same provenance line to its frontmatter.
 
 2. MENU LIBRARY -> this project's docs/prompts/library/:
    copy $KIT/modules/09-prompt-library/PATTERNS.md and .../library/.
@@ -68,6 +71,7 @@ KIT_STAMP="release-conveyor-kit@$(git -C $KIT rev-parse --short HEAD) $(date +%F
      command-evals/                <- everything from $KIT/modules/11-command-evals/
        (eval.sh, run-case.sh, models.json, expectations.tsv, RUBRIC.md,
         cases/, judge/, fixtures/)
+     acceptance/                   <- check-acceptance.sh, acceptance.template.md, acceptance-evaluator.md from $KIT/modules/09-prompt-library/acceptance/
      memory-consolidation/         <- consolidate.sh, DISTILL_RUBRIC.md from $KIT/modules/12-memory-consolidation/
      arch-viz/                     <- template.html, build-arch-viz.sh, freshness-hook.sh, README.md, checklist.md from $KIT/modules/13-arch-viz/
      check-provenance.sh           <- $KIT/modules/09-prompt-library/check-provenance.sh
@@ -75,12 +79,14 @@ KIT_STAMP="release-conveyor-kit@$(git -C $KIT rev-parse --short HEAD) $(date +%F
                                       vendored from $KIT_STAMP
                                       kit path: $KIT
 
-5. FIX THE PATHS in the two copied meta-commands (.claude/commands/): in
-   eval-command.md and consolidate-memory.md replace the path prefixes:
+5. FIX THE PATHS in four copied commands (.claude/commands/): in
+   eval-command.md, consolidate-memory.md, evaluate.md and impl-plan.md replace
+   the path prefixes:
+     modules/09-prompt-library/acceptance/ -> tools/prompt-kit/acceptance/
      modules/09-prompt-library/commands/ -> .claude/commands/
      modules/11-command-evals/           -> tools/prompt-kit/command-evals/
      modules/12-memory-consolidation/    -> tools/prompt-kit/memory-consolidation/
-   Every path inside those two commands carries one of these prefixes on
+   Every path inside those commands carries one of these prefixes on
    purpose. A bare "RUBRIC.md" or "commands/<name>.md" is not rewritten by this
    step and would silently point at nothing once vendored, so keep the prefixes
    when editing the commands in the kit.
@@ -94,8 +100,8 @@ KIT_STAMP="release-conveyor-kit@$(git -C $KIT rev-parse --short HEAD) $(date +%F
    "Prompt-kit layer: guide docs/prompt-kit-guide.md; menu docs/prompts/library/
    (start with PATTERNS.md); tooling tools/prompt-kit/. Slash commands: /spec
    /precommit /session-wrap /release-notes /security-scan /edge-cases /backlog
-   /scope-triage /handoff /impl-plan /audit /eval-command /consolidate-memory
-   /arch-viz."
+   /scope-triage /handoff /impl-plan /evaluate /audit /eval-command
+   /consolidate-memory /arch-viz."
 
 7. GITIGNORE (publishability): add to the project's .gitignore if not there yet:
    docs/evals/
@@ -105,6 +111,9 @@ KIT_STAMP="release-conveyor-kit@$(git -C $KIT rev-parse --short HEAD) $(date +%F
    <claude-config>/projects/<enc>/consolidation/ (base: CLAUDE_CONFIG_DIR,
    otherwise ~/.claude - identical on every platform); the docs/consolidation/
    line is insurance against a CONSOLIDATE_OUT_DIR override pointing inside.)
+
+   If the project keeps plans out of git, its acceptance files stay out too:
+   /evaluate then cannot compare the wording with the first version and says so.
 
 7b. ARCH-VIZ WORKFLOW: copy $KIT/modules/13-arch-viz/templates/arch-viz.yml to
    .github/workflows/arch-viz.yml and adjust the conveyor markers: the branch,
@@ -134,7 +143,7 @@ KIT_STAMP="release-conveyor-kit@$(git -C $KIT rev-parse --short HEAD) $(date +%F
 
 9. VERIFICATION (run it and show the result):
    - bash tools/prompt-kit/command-evals/eval.sh --all -> layer 1 = 100% across
-     the kit's 14 commands (the harness reads this project's .claude/commands by
+     the kit's 15 commands (the harness reads this project's .claude/commands by
      itself); this project's OWN commands land in the "outside expectations"
      section - that is normal, not a failure; to bring them into scoring, add
      rows for them to tools/prompt-kit/command-evals/expectations.tsv. The

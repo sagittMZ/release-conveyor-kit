@@ -28,6 +28,9 @@ nothing averaged. Module 06 and the kit's own CI scan the full history for
 secrets, not just the working tree. Every module README splits its content into
 *extracted from a working donor (proven)* and *added by the kit (not verified)*,
 and nothing moves from the second column to the first without having run.
+For a task that takes more than a session, `/impl-plan` writes the criteria down
+as failed before any code, and `/evaluate` sends an agent that did not do the
+work to check them.
 
 ### Corner 2: a result without the road
 
@@ -35,7 +38,7 @@ A one-verb request ("do the release") gets a confident answer with no
 procedure behind it. The essay's cure: name the accepted procedure first, then
 walk it.
 
-The kit's cure is to make the procedure a file. Module 09 ships fourteen slash
+The kit's cure is to make the procedure a file. Module 09 ships fifteen slash
 commands, each a fixed procedure for a recurring moment: `/spec` interviews you
 before writing a spec, `/impl-plan` produces a phased plan by a team of roles
 before any code, `/precommit` reviews the diff against a checklist,

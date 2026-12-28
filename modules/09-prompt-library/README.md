@@ -23,7 +23,8 @@ logged.
 |---|---|
 | PATTERNS.md | 6 prompt-writing patterns + the escalation ladder. The owner reads it once |
 | library/&lt;phase&gt;/*.md | 21 menu prompts: one file per prompt, YAML frontmatter (id, phase, category, roles, needs, module) + the text + "why it works" + "how to escalate it" |
-| commands/*.md | 14 Claude Code slash commands (table below). Installed into the project's `.claude/commands/`, invoked in chat, logged |
+| commands/*.md | 15 Claude Code slash commands (table below). Installed into the project's `.claude/commands/`, invoked in chat, logged |
+| acceptance/ | The acceptance file: template, `check-acceptance.sh` (no model), its tests, and the agent `/evaluate` starts |
 | usage-digest/ | Analyzer: how many times each command was invoked this week, read from transcripts |
 | ROLLOUT.md | The rollout spec and prompts for installing this layer into a project |
 | check-provenance.sh | Reconciles vendored copies with the kit: every artifact carries a `kit@<sha>` stamp, and the script reports the lag behind the kit's HEAD and which sources changed. Vendored into tools/prompt-kit/ at rollout |
@@ -51,7 +52,7 @@ holds large PROMPT_*.md files), the kit's menu goes into a separate
 Slots in the menu prompts are `{in curly braces}`, with example values under
 them. In commands, arguments are substituted as `$ARGUMENTS` / `$1 $2`.
 
-## Commands (14)
+## Commands (15)
 
 Commands reference roles conditionally: if the project has the named `.ai/`
 file, the command checks against it; without it, the command degrades to a
@@ -69,14 +70,35 @@ sensible default (see "Roles are your .ai/" in PATTERNS.md).
 | /scope-triage | PRODUCT_OWNER | top 2-3 task blocks, priority adjusted for coupling |
 | /handoff | - | kickoff prompt for a new session (handing over context) |
 | /impl-plan | a team of roles (architect/full-stack, UX, PO, SDET/QA, security, PROJECT_POLICIES) | phased implementation plan from a finished spec + an uncertainty gate |
+| /evaluate | - | independent check of a finished task against its acceptance file, by a subagent that did not do the work |
 | /audit | - (multi-lens) | analytical note on the project -> a .md in docs/ + a summary |
 | /eval-command | - | structural evals of the commands (module 11, layer 1) + delta against the baseline |
 | /consolidate-memory | - | distill memory raw material (module 12) into a reviewable DRAFT |
 | /arch-viz | - | refresh the architecture visualization (module 13): data + built HTML |
 
+## Acceptance: done is a file, not a sentence
+
+For work above the threshold - more than one session, or sign-in, user data,
+migrations, a release - `/impl-plan` writes `docs/acceptance/<task>.md`. Every
+criterion starts as `[fail]`. It becomes `[pass]` only with evidence, and
+`[waived]` only with your words quoted. `/handoff` makes the first open one the
+next step, `/session-wrap` does not call the task finished while one is open,
+and `/evaluate` has an agent that did not write the code run the checks again.
+Small fixes get none of this. The reasoning is record 23 in `ARCHITECTURE.md`.
+
+`check-acceptance.sh` answers whether the file is consistent: exit 0 when
+nothing is open, 1 when something is, 2 when a pass has no evidence, a waiver
+has no quote or, with `--wording`, a criterion was reworded without your word.
+
+Two limits. The evaluator has no editing tools, but it needs Bash to run the
+checks and Bash can write; `/evaluate` compares the repository before and after
+and voids the result on a difference. Files git ignores are outside that
+comparison. And it reads code and test output, so it is only as trustworthy as
+what the project runs on your machine anyway.
+
 ## Language
 
-**Commands are written in English.** All 14 of them are, and so is everything
+**Commands are written in English.** All 15 of them are, and so is everything
 else in this repository - the same convention the rest of the industry follows,
 and the kit's own rule (record 13 in `ARCHITECTURE.md`). Write your own commands
 in English too: they are read by a model and by whoever forks your project next.
@@ -112,3 +134,8 @@ July 2026): the taxonomy (phase x category x role), the six patterns and about
 40% of the prompts, adapted to the kit's stack. The prompt texts are
 provider-independent; only the "escalate it" blocks (CLAUDE.md, skills, hooks)
 are Claude-specific.
+
+The acceptance files and `/evaluate` are the kit's own (records 17 and 23). The
+checker has 46 tests. `/evaluate` ran live once, on a fixture whose check is
+green because it matches no test, and caught it. The other fixtures have not
+been dispatched and no real task has gone through it yet: **not verified**.

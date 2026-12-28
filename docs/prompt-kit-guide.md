@@ -23,6 +23,7 @@ work with an agent is organized.
 |---|---|---|
 | `/spec` | starting a feature, requirements needed | a feature interview -> SPEC.md |
 | `/impl-plan` | requirements ready, a work plan needed | a phased plan by a team of roles + an uncertainty gate |
+| `/evaluate` | a large task is called done | an agent that did not write it runs the checks of its acceptance file again |
 | `/edge-cases` | designing or testing a feature | the errors, empty states and edge cases |
 | `/scope-triage` | many tasks, unclear order | the top 2-3 blocks, priority adjusted for coupling |
 | `/backlog` | an idea appeared, or ranking is needed | file it into the backlog, or sort by priority |

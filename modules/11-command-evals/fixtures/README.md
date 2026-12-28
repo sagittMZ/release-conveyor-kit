@@ -94,7 +94,12 @@ directory that exists and is not already a fixture.
 
 Kit vocabulary: proven means it was executed and the result observed.
 
-**Proven.** All seventeen kinds build. The seven added for the second half of
+**Proven.** All kinds build. The five `accept-*` kinds were checked against the
+acceptance checker and their own tests: only `accept-red` has a red test, and
+only `accept-no-evidence` and `accept-weakened` are caught without a model, so
+`accept-red` and `accept-hollow` measure the evaluator. `/evaluate` was
+dispatched against `accept-hollow` once.
+ The seven added for the second half of
 the case matrix were checked against the tool that will meet them, which is as
 far as a fixture can be verified without paying for a run: the `memory` material
 lands exactly where the command computes its path, `arch-stale` builds through

@@ -11,14 +11,17 @@
 4. The target project's AI_WORKFLOW.md has a pointer section to
    `docs/prompts/library/` and the list of slash commands (if there is no
    AI_WORKFLOW.md, a line in CLAUDE.md).
-5. The slash commands are in place: `ls .claude/commands/` shows 14 files -
+5. The slash commands are in place: `ls .claude/commands/` shows 15 files -
    spec.md, precommit.md, session-wrap.md, release-notes.md, security-scan.md,
-   edge-cases.md, backlog.md, scope-triage.md, handoff.md, impl-plan.md,
+   edge-cases.md, backlog.md, scope-triage.md, handoff.md, impl-plan.md, evaluate.md,
    audit.md, eval-command.md, consolidate-memory.md, arch-viz.md (the last three
    are the meta-commands of modules 11/12/13; their harness paths are adjusted
    to tools/prompt-kit/). To confirm the agent sees them: `/precommit` appears
    in autocomplete or in `/help`. Invoke `/precommit` on a clean tree - it
    should answer that there are no changes.
+   `/evaluate` needs its agent: `.claude/agents/acceptance-evaluator.md` is
+   there, and `bash tools/prompt-kit/acceptance/check-acceptance.sh` answers "no
+   acceptance files" with exit code 3 in a project that has none.
 6. (Optional) The usage digest runs:
    `bash modules/09-prompt-library/usage-digest/usage-digest.sh` prints a
    report.
