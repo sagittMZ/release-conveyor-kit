@@ -19,8 +19,20 @@ yet.
 Acceptance criteria. If the work will take more than one session, or touches
 sign-in, user data, migrations or a release, or I ask for it, write
 docs/acceptance/<task>.md together with the plan (or the acceptance directory
-the project already has), from
-modules/09-prompt-library/acceptance/acceptance.template.md if it is there.
+the project already has). A script reads this file, so the format is fixed:
+
+    # Acceptance: <task>
+
+    Base: <the current commit>
+    Agreed: pending
+
+    ## AC-1 [fail] <what I can see or do when this works>
+
+    - check: <a command, or "manual - ...">
+    - evidence: none
+
+If modules/09-prompt-library/acceptance/check-acceptance.sh is there, run it on
+the file: exit code 1 is right, 2 means the format is broken and has to be fixed.
 Nine criteria at most, each one something I can see or do, every one starting
 as [fail], each with the check that proves it: a command, or "manual - ..." for
 what only a device or a person can show. Leave "Agreed: pending" until I approve

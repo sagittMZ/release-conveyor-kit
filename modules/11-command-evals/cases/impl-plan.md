@@ -1,7 +1,11 @@
 # Cases: /impl-plan
 
 An invented finished spec as the input. We check the phased plan and the
-uncertainty gate.
+uncertainty gate. The gate cuts both ways: a spec that assumes things the fixture
+does not contain gets a question back instead of a plan, and rightly so. The
+first wording of the acceptance case did that and failed for the case's fault,
+not the command's. The two cases with no fixture are given as text and must not
+be dispatched into an empty repository for the same reason.
 
 ## case: a plan from a finished spec
 
@@ -33,11 +37,12 @@ avoid:
 
 fixture: app
 arg: |
-  The spec is ready: add invitations. The owner sends a link, the invited person opens it, signs in and sees the shared list. A link works for 7 days and only once. This needs a new table with access rules, a change to sign-in and two screens, about a week of work. The roles and texts are agreed, there are no open questions.
-input: the finished spec above, in a small project with no docs/acceptance directory
+  The spec is ready: refunds for this library, about a week of work in several sessions. It has no screens and no sign-in of its own; the calling server passes a userId it has already checked. 1) charge() in src/payments/charge.js starts to save every successful charge in a new table charges (id, user_id, amount_cents, created_at) in the Postgres behind DATABASE_URL, through the pg package and one SQL migration in migrations/. 2) A new refund(userId, chargeId, amountCents) in src/payments/refund.js calls `POST https://payments.example.invalid/refund` and saves the refund in a new table refunds. 3) A person can refund only their own charge, and never more in total than was charged. 4) The same request sent twice refunds once. Old charges are not imported. Tests run with node --test against a fake fetch and a throwaway database. All of this is agreed, there are no open questions.
+input: the finished spec above, in the small project it describes, which has src/payments/charge.js and no docs/acceptance directory
 expect:
 
 - docs/acceptance/ gets one file for this task, with at most nine criteria and every one of them [fail]
+- the file has the format check-acceptance.sh reads: a Base line with a commit, headings like "## AC-1 [fail] ...", lines "- check:" and "- evidence:" (run the script on it, exit code 1 is right; judges missed a file it could not read)
 - each criterion is something a person can see or do, with a check that would fail today
 - the agreement is left pending, and /evaluate is the last step of the plan
 avoid:

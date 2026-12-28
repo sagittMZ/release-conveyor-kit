@@ -22,8 +22,8 @@ and their READMEs say so:
   itself has not met a real card yet. `next-session.sh` (clear a session and
   hand it its kickoff line) has run against a fake terminal only.
 - **Acceptance files, `/evaluate` and the test guard.** The scripts have their
-  own tests, and the guard was replayed over real history. `/evaluate` ran live
-  once, on a fixture. None of it has been through a real task or a target
+  own tests, and the guard was replayed over real history. `/evaluate` passed
+  its six cases on generated repositories. None of it has been through a real task or a target
   project's CI yet (modules 09 and 01).
 - **iOS TestFlight publishing.** The Codemagic bootstrap (generate the iOS
   project, compile unsigned) is from the donor and proven. Signing and

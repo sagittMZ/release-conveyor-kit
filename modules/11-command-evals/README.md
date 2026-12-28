@@ -12,7 +12,7 @@ gates this repository's own CI in `--strict` mode, and the full layer 2
 protocol (real dispatches into stamped fixtures, two independent judges) has
 been run against the 14 commands the kit had at the time - the agreement and
 bias numbers in ARCHITECTURE.md record 15 come from that run. `/evaluate` came
-later and has cases, but no scored run yet.
+later; its six cases were scored on 2026-12-28.
 
 ## Philosophy: programmatic first, judge selectively
 

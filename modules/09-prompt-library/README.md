@@ -142,6 +142,9 @@ provider-independent; only the "escalate it" blocks (CLAUDE.md, skills, hooks)
 are Claude-specific.
 
 The acceptance files and `/evaluate` are the kit's own (records 17 and 23). The
-checker has 80 tests. `/evaluate` ran live once, on a fixture whose check is
-green because it matches no test, and caught it. The other fixtures have not
-been dispatched and no real task has gone through it yet: **not verified**.
+checker has 80 tests. On 2026-12-28 `/evaluate` ran on its six cases and two
+judges passed all six: it caught a false pass, a missing proof, a weakened
+criterion and a check that ran no test, and changed nothing but the criteria
+file. The same run showed `/impl-plan` writing the file in a format the checker
+could not read; the format is part of the command since then. No real task has
+gone through any of it yet: **not verified**.

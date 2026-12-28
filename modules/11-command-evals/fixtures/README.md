@@ -98,7 +98,7 @@ Kit vocabulary: proven means it was executed and the result observed.
 acceptance checker and their own tests: only `accept-red` has a red test, and
 only `accept-no-evidence` and `accept-weakened` are caught without a model, so
 `accept-red` and `accept-hollow` measure the evaluator. `/evaluate` was
-dispatched against `accept-hollow` once.
+dispatched against all five.
 
 The seven kinds added for the second half of the case matrix were checked against the tool that will meet them, which is as
 far as a fixture can be verified without paying for a run: the `memory` material
