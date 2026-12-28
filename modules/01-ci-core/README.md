@@ -12,11 +12,11 @@ branches. npm caching, concurrency cancellation of stale runs, a test summary.
   jobs. Typecheck is not a separate step: `npm run build` is `tsc -b && vite
   build`, so the build is the type check (the donor's pattern).
 
-- **Added by the kit:** the test guard. Its script has run: 35 tests, and a
-  replay over 60 days of four repositories, commit by commit (3 of 832 commits
-  reported, all three real: two with fewer tests, one new `fixme`; two
-  conditional skips and a renamed test file stayed quiet). The workflow around
-  it is **not verified** until it has run in a target project.
+- **Added by the kit:** the test guard. Its script has run: 38 tests, and a
+  replay on 2026-12-27 over the last 60 days of four repositories, commit by
+  commit (3 of 832 commits reported, all three real: two with fewer tests, one
+  new `fixme`; two conditional skips and a renamed test file stayed quiet). The
+  workflow around it is **not verified** until it has run in a target project.
 
 ## Files
 
@@ -36,9 +36,10 @@ uses no model and runs nothing from the repository.
 
 - It warns. Add `--strict` in the workflow to make it a gate, after a couple of
   weeks of watching how often it is wrong in your project.
-- A deliberate change passes with a line in a commit message of the compared
-  range: `Tests-changed:` and the reason. That makes it visible. It does not stop
-  anybody who wants to get around it.
+- A deliberate change passes with a line in a commit message: `Tests-changed:`
+  and the reason. It covers its own commit and the earlier ones of the range, not
+  what is removed later. That makes it visible. It does not stop anybody who
+  wants to get around it.
 - A push to any other branch is compared with the point where it left the
   nearest of the branches in `--main`, so a finding stays until it is explained.
   A push straight to one of those branches is compared with what was there

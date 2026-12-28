@@ -12,8 +12,10 @@ green run shows that. This compares two commits and reports three things:
 No model, no network, nothing from the repository is executed. JavaScript and
 TypeScript (vitest, jest, Playwright, node:test) and Python (pytest, unittest).
 
-A deliberate change passes with a line in any commit message of the range:
+A deliberate change passes with a line in a commit message:
   Tests-changed: <why>
+It covers that commit and what came before it in the range, not what is removed
+later.
 It makes the change visible, it does not stop anybody determined. NOT detected:
 a loosened assertion, a test replaced by a weaker one, tests excluded in a
 config file or in the test script, t.skip() and this.skip() inside a test, and
@@ -50,6 +52,7 @@ JS_CALL = re.compile(
     r"(?P<mods>(?:\s*\.\s*(?:describe|only|skip|fixme|fail|fails|failing|todo|concurrent"
     r"|sequential|serial|parallel|each|for|skipIf|runIf|todoIf)\b)*)\s*(?=[(`])")
 OPTION = re.compile(r"\b(skip|todo|only|fails)\s*:\s*(?:true\b|['\"`])")
+NAMED = re.compile(r"[\w$.]+\s*,\s*(async\b|function\b|\()")  # title, () => ...
 REGEX_AFTER = re.compile(r"(^|[(,=:\[!&|?{};+\n]|\breturn|\btypeof|=>)\s*$")
 OFF = ("skip", "fixme", "only", "todo", "fail", "fails", "failing")
 
@@ -80,7 +83,10 @@ def blank_js(src):
             if j >= n or src[j] == "\n":
                 i += 1  # a division after all
                 continue
-            i, j = i + 1, j
+            for k in range(i + 1, j):
+                out[k] = " "
+            i = j + 1  # past the closing slash, or it would open the next one
+            continue
         elif c in "'\"`":
             j = i + 1
             while j < n and src[j] != c:
@@ -149,7 +155,7 @@ def scan_js(src):
             if opts:  # node:test and vitest: it("name", { skip: true }, fn)
                 at = end + 1 + opts.end()
                 option = OPTION.search(code[at:closing(code, at)])
-        elif root in ("fit", "xit", "xtest", "fdescribe", "xdescribe"):
+        elif root in ("fit", "xit", "xtest", "fdescribe", "xdescribe") and not NAMED.match(code[j:]):
             continue  # fit(model, data) is somebody's own function
         group = root in ("describe", "suite", "xdescribe", "fdescribe") or "describe" in mods
         kind = next((x for x in mods if x in OFF), None) or always or (option and option.group(1))
@@ -164,7 +170,7 @@ def scan_js(src):
                 line = src[src.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0].strip()
                 off.append((kind, line))
                 continue
-            if not re.match(r"[\w$.]+\s*,\s*(async\b|function\b|\()", code[j:]):
+            if not NAMED.match(code[j:]):
                 continue  # conditional, neither a test nor a switch
         if kind:
             off.append((kind, name if name is not None else "(unnamed)"))
@@ -251,35 +257,48 @@ def scan(rev, path):
     return scan_py(src) if path.endswith(".py") else scan_js(src)
 
 
-def compare(base, head):
-    """-> findings, a list of (title, details)"""
+def changes(base, head):
+    """-> what happened to the tests between two commits"""
     raw = git("diff", "--name-status", "--no-renames", "-z", base, head).split("\0")
-    changes = [(raw[i], raw[i + 1]) for i in range(0, len(raw) - 1, 2) if is_test(raw[i + 1])]
+    files = [(raw[i], raw[i + 1]) for i in range(0, len(raw) - 1, 2) if is_test(raw[i + 1])]
     before, after = Counter(), Counter()
     off_before, off_after = Counter(), Counter()
     per_file, deleted = [], []
-    for status, path in changes:
+    for status, path in files:
         n0, o0 = scan(base, path) if status != "A" else ([], [])
         n1, o1 = scan(head, path) if status != "D" else ([], [])
-        before.update(n0); after.update(n1)
-        off_before.update(o0); off_after.update(o1)
+        before.update(n0)
+        after.update(n1)
+        off_before.update(o0)
+        off_after.update(o1)
         per_file.append((path, len(n0), len(n1)))
         if status == "D" and n0:
             deleted.append((path, n0))
-    findings = []
     gone = before - after
-    for path, names in deleted:
-        lost = [n for n in names if n is None or gone[n]]
-        if lost:
+    off = Counter({(kind, what): n for (kind, what), n in (off_after - off_before).items()
+                   if kind != "todo" or before[what]})  # a todo for a new test is a plan
+    return {
+        "deleted": {path: (sum(n is None or gone[n] > 0 for n in names), len(names)) for path, names in deleted},
+        "fewer": sum(before.values()) - sum(after.values()),
+        "files": [x for x in per_file if x[2] < x[1]],
+        "off": off,
+    }
+
+
+def compare(base, head, since=None):
+    """-> findings, a list of (title, details). With since only those that also
+    show between that commit and head, which is what came after it."""
+    now = changes(base, head)
+    late = changes(since, head) if since else now
+    findings = []
+    for path, (lost, total) in now["deleted"].items():
+        if lost and late["deleted"].get(path, (0, 0))[0]:
             findings.append(("test file removed: %s" % path,
-                             ["%d of its %d tests are nowhere else" % (len(lost), len(names))]))
-    total0, total1 = sum(before.values()), sum(after.values())
-    if total1 < total0:
-        findings.append(("%d fewer tests in the files of this range" % (total0 - total1),
-                         ["%s: %d -> %d" % x for x in per_file if x[2] < x[1]]))
-    for (kind, what), n in sorted((off_after - off_before).items(), key=str):
-        if kind == "todo" and not before[what]:
-            continue  # a plan for a new test, nothing was switched off
+                             ["%d of its %d tests are nowhere else" % (lost, total)]))
+    if min(now["fewer"], late["fewer"]) > 0:
+        findings.append(("%d fewer tests in the files of this range" % now["fewer"],
+                         ["%s: %d -> %d" % x for x in now["files"]]))
+    for (kind, what), n in sorted((now["off"] & late["off"]).items(), key=str):
         findings.append(("test switched off (%s)%s" % (kind, " x%d" % n if n > 1 else ""), [what]))
     return findings
 
@@ -310,6 +329,8 @@ def ci_range(mains):
         forks = [f for f in (merge_base("origin/" + m, head) for m in mains) if f]
         if forks:
             return min(forks, key=lambda f: int(git("rev-list", "--count", f + ".." + head))), head
+    if not branch and not known:
+        return None, head
     # a main branch: what was there before, after a force-push the common ancestor
     return (merge_base(old, head) if known else None), head
 
@@ -318,7 +339,7 @@ def clean(s):
     """Names and messages come from the repository, from a fork even: one line,
     no ##[command] for the runner, no link, picture or tag for the summary."""
     s = re.sub(r"[\x00-\x1f\x7f]+", " ", str(s)).replace("`", "'").replace("<", "&lt;")
-    s = s.replace("[", "(").replace("]", ")").replace("://", ": //")
+    s = s.replace("[", "(").replace("]", ")").replace("://", ": //").replace("www.", "www .")
     return s if len(s) <= 160 else s[:157] + "..."
 
 
@@ -332,14 +353,25 @@ def main():
     a = ap.parse_args()
     if a.ci == bool(a.base):
         ap.error("give either --base or --ci")
-    base, head = ci_range([m.strip() for m in a.main.split(",") if m.strip()]) if a.ci else (a.base, a.head)
+    if a.ci:
+        base, head = ci_range([m.strip() for m in a.main.split(",") if m.strip()])
+    else:
+        base, head = a.base, a.head
     lines, code = [], 0
     if base is None:
         lines.append("test-guard: no earlier commit to compare with, nothing was checked")
         print("::warning title=test-guard::no earlier commit to compare with, nothing was checked")
     else:
         found = compare(base, head)
-        reasons = TRAILER.findall(git("log", "--format=%B", "%s..%s" % (base, head)))
+        reasons, last = [], None
+        for entry in git("log", "--format=%H%n%B%x00", "%s..%s" % (base, head)).split("\0"):
+            sha, _, body = entry.strip().partition("\n")
+            why = TRAILER.findall(body)
+            if why:
+                last = last or sha
+                reasons.extend(why)
+        # a reason covers its own commit and the ones before it
+        unexplained = compare(base, head, since=last) if found and last else found
         lines.append("test-guard: %s..%s, %s" % (
             git("rev-parse", "--short", base).strip(), git("rev-parse", "--short", head).strip(),
             "%d finding(s)" % len(found) if found else "nothing removed or switched off"))
@@ -347,12 +379,14 @@ def main():
             lines.append("- " + clean(title))
             lines.extend("  - " + clean(d) for d in details)
         if found and reasons:
-            lines.append("Explained in a commit message:")
-            lines.extend("- " + clean(r) for r in reasons)
-        elif found:
+            lines.append("Explained in a commit message:" if not unexplained
+                         else "Explained in part, these came after the last explanation:")
+            lines.extend("- " + clean(t) for t, _ in unexplained)
+            lines.extend("- reason: " + clean(r) for r in reasons)
+        if unexplained:
             lines.append("If this is intended, say why in a commit message: Tests-changed: <why>")
             level = "error" if a.strict else "warning"
-            for title, _ in found:
+            for title, _ in unexplained:
                 print("::%s title=test-guard::%s" % (level, clean(title).replace("%", "%25")))
             code = 1 if a.strict else 0
     print("\n".join(lines))

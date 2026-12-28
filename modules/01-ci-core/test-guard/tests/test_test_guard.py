@@ -129,7 +129,10 @@ class Guard(unittest.TestCase):
                 ("it('n', { skip: true }, f);", "skip"), ("it('n', { timeout: 5, only: true }, f);", "only"),
                 ("test('n', { skip: 'broken' }, f);", "skip"), ("it.skipIf(true)('n', f);", "skip"),
                 ("it.runIf(false)('n', f);", "skip"),
-                ("const r = /`/;\nit.skip('n', f);", "skip"), ("const r = s.split(/['\"`]/);\nit.skip('n', f);", "skip")):
+                ("const r = /`/;\nit.skip('n', f);", "skip"),
+                ("const w = s.split(/\\s+/); it.skip('n', f); // later", "skip"),
+                ("const w = /a?/.test(s) && /[,(]/; it.skip('n', f); // x", "skip"),
+                ("fit(title, () => {});", "only"), ("xdescribe(NAME, function () {});", "skip"), ("const r = s.split(/['\"`]/);\nit.skip('n', f);", "skip")):
             with self.subTest(code):
                 self.js(code + "\n")
                 self.check("test switched off (%s)" % kind)
@@ -201,6 +204,27 @@ class Guard(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("test file removed", out)
         self.assertIn("the feature is gone", out)
+
+    def test_a_later_commit_can_explain(self):
+        self.commit({"src/a.test.ts": None})
+        self.commit({"src/a.ts": "z"}, "docs\n\nTests-changed: the feature is gone")
+        code, out = self.run_guard("--base", self.base, "--strict")
+        self.assertEqual(code, 0, out)
+
+    def test_a_reason_does_not_cover_what_comes_later(self):
+        self.commit({"src/a.test.ts": None}, "drop it\n\nTests-changed: the feature is gone")
+        self.commit({"tests/test_a.py": None}, "and this quietly")
+        out = self.check("test file removed: tests/test_a.py", "came after the last explanation")
+        self.assertNotIn("::error title=test-guard::test file removed: src/a.test.ts", out)
+
+    def test_a_reason_on_a_merged_branch(self):
+        self.commit({"src/b.test.ts": "it('b', f);"})
+        self.git("checkout", "-q", "-b", "side", self.base)
+        self.commit({"src/a.test.ts": None}, "drop it\n\nTests-changed: gone")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", "side")
+        code, out = self.run_guard("--base", self.base, "--strict")
+        self.assertEqual(code, 0, out)
 
     def test_an_empty_reason_explains_nothing(self):
         self.commit({"src/a.test.ts": None}, "drop it\n\nTests-changed:\nmore text")
