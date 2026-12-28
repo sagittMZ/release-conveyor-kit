@@ -8,6 +8,11 @@ Summarize what we did this session. Then:
 2. If the project has docs/.session-current.md, update it with a snapshot
    (15 lines max: what was done, how it was verified, current state,
    next step, blockers). "Verified" names the check that ran, or says none did.
+   If the task has an acceptance file (docs/acceptance/<task>.md or the
+   project's own place for them), read it first: while any criterion is [fail]
+   the task is not finished, so do not call it finished - name the open
+   criteria, the first of them is the next step. If all of them are [pass] or
+   [waived] and nobody but this session has checked that, suggest /evaluate.
 3. If snapshots or MEMORY.md have grown noticeably, suggest running memory
    consolidation (/consolidate-memory), but do not run it yourself.
 4. If the session changed the project's STRUCTURE (new or removed modules,

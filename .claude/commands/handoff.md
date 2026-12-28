@@ -10,6 +10,11 @@ with commits), what is deferred and why, which block to take next
 prompt must be self-sufficient - a new agent gets into context without reading
 the whole history.
 
+If the task has an acceptance file (docs/acceptance/<task>.md or the project's
+own place for them), give its path and its count of open criteria, and make the
+first criterion still [fail] the next step, unless I named another priority. Do
+not retell the criteria: the file is the state.
+
 Output the prompt here in chat. Then, if the project has
 docs/NEW_SESSION_PROMPT.md, REWRITE that file with this handoff - do not merely
 offer to. That file is what the next session reads first, and a handoff that

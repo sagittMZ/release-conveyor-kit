@@ -16,6 +16,18 @@ main tasks. Break the work into phases with explicit commit points; for each
 phase state what is done, why, and how the result is verified. Do not write code
 yet.
 
+Acceptance criteria. If the work will take more than one session, or touches
+sign-in, user data, migrations or a release, or I ask for it, write
+docs/acceptance/<task>.md together with the plan (or the acceptance directory
+the project already has), from
+modules/09-prompt-library/acceptance/acceptance.template.md if it is there.
+Nine criteria at most, each one something I can see or do, every one starting
+as [fail], each with the check that proves it: a command, or "manual - ..." for
+what only a device or a person can show. Leave "Agreed: pending" until I approve
+the plan. This file is the one exception to writing nothing yet. Make /evaluate
+the last step of such a plan. Below the threshold write no file and say so in
+one line.
+
 Before delivering the plan, assess your own uncertainty: if it is above 0.1, ask
 clarifying questions first (one at a time), and only deliver the plan once they
 are resolved.
