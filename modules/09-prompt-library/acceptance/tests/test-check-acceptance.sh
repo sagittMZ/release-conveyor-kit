@@ -171,6 +171,11 @@ for p in ' ' '   ' '> ' '* ' '- '; do
   printf '# A\nBase: 1234abc\nAgreed: x\n## AC-1 [waived] One\n- check: a\n- waived: "skip it"\n%s## AC-2 [fail] Two\n- check: b\n' "$p" > "$T/c2.md"
   want "a heading behind '$p'" 2 "has to start the line" c2.md
 done
+n=0
+for l in 'AC-2 [fail] Two\n-----------' '**AC-2 [fail] Two**' '| AC-2 | [fail] | Two |' 'and AC-2 is [fail]'; do
+  n=$((n+1)); printf "# A\nBase: 1234abc\nAgreed: x\n## AC-1 [waived] One\n- check: a\n- waived: \"skip it\"\n\n$l\n- check: b\n" > "$T/c5.md"
+  want "a criterion that is no heading, $n" 2 "has to be a heading" c5.md
+done
 file c3.md <<'X'
 ## AC-1 [fail] One
 - check: grep -q "<!-- x -->" page.html
@@ -252,6 +257,14 @@ sed -i.bak "s/on $sha/on 20261227/" "$T/late.md"
 want "a date is not a commit" 2 "one that exists here" late.md
 sed -i.bak "s/on 20261227/, the facade is defaced/" "$T/late.md"
 want "neither is a word" 2 "one that exists here" late.md
+# made from a template that is committed in the same project
+mkdir -p "$T/tools" "$T/plans"; cp "$(dirname "$SUT")/acceptance.template.md" "$T/tools/"; g add tools; g commit -qm template
+sed -e 's/^Base: .*/Base: 1234abc/' -e 's/^Agreed: .*/Agreed: 2027-01-01, x/' -e 's/<a command that.*>/npm test/' -e 's/<device.*>/iPhone/' -e 's/\[fail\] <.*>/[fail] Something/' "$T/tools/acceptance.template.md" > "$T/plans/new task.md"
+g add plans; g commit -qm "from the template"
+want "a file made from a committed template" 1 "plans/new task.md" --wording "plans/new task.md"
+sed -i.bak 's/^- check: npm test/- check: true/' "$T/plans/new task.md"; rm "$T/plans/new task.md.bak"; g mv "plans/new task.md" plans/other.md; g add plans; g commit -qm "rename and weaken"
+want "a rename together with a weakened check" 2 "AC-1 was reworded since" --wording plans/other.md
+
 git clone -q --depth 1 "file://$T" "$T/shallow" 2>/dev/null
 want "a shallow clone" 1 "shallow clone, wording not compared" --wording shallow/w.md
 

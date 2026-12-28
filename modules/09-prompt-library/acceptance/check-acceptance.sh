@@ -12,7 +12,7 @@
 #     FILE        acceptance files; default: every *.md in
 #                 ${ACCEPTANCE_DIR:-docs/acceptance} of the project
 #     --wording   also compare the criteria and the Base line with the first
-#                 committed version of the file, followed through renames. A
+#                 committed version of the file, traced through renames. A
 #                 reworded or removed criterion with no "amended:" line counts
 #                 as invalid, and so does a first version that was not all fail:
 #                 it was written after the work. When there is nothing to
@@ -107,6 +107,11 @@ parse() {
     }
     /^[ \t>*+-]+#+ *[Aa][Cc][-0-9 ]/ || /^[ \t>*+-]+#+.*\[(fail|pass|waived)\]/ {
       print "!line " NR ": a criterion heading has to start the line: " $0; next
+    }
+    # bold, underlined with dashes, a table row, prose: whatever carries a number
+    # and a state and is neither a heading below nor a field is not counted
+    !/^#/ && !/^- (check|evidence|waived|amended):/ && /[Aa][Cc]-?[0-9]+.*\[(fail|pass|waived)\]/ {
+      print "!line " NR ": a criterion has to be a heading: " $0; next
     }
     /^#/ {
       flush()
@@ -230,18 +235,28 @@ check_file() {
 
 # Runs inside check_file: note(), bad and text are the caller's.
 check_wording() {
-  local f="$1" rows="$2" dir base log sha path old line id st title chk ev wv am now b0 b1
+  local f="$1" rows="$2" dir base root was log sha path old line id st title chk ev wv am now b0 b1
   dir="$(dirname "$f")"; base="$(basename "$f")"
   if [ "$(git -C "$dir" rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
     echo "  note: shallow clone, wording not compared"; return
   fi
-  # the commit that added the file, under the name it had then
-  log="$(git -C "$dir" -c core.quotePath=false log --follow --diff-filter=A --format=%H --name-only -- "$base" 2>/dev/null | sed '/^$/d' | tail -n 2)" || log=""
-  sha="$(sed -n 1p <<< "$log")"; path="$(sed -n 2p <<< "$log")"
-  if [ -z "$path" ]; then echo "  note: the file was never committed, wording not compared"; return; fi
+  # The commit that added the file, under the name it had then. Not --follow: it
+  # follows copies too, and a file made from a committed template would be
+  # compared with the template. A copy leaves its source in place, a rename does not.
+  root="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || root=""
+  path="$(git -C "$dir" rev-parse --show-prefix 2>/dev/null)$base"; sha=""
+  while [ -n "$root" ]; do
+    log="$(git -C "$root" log --no-renames --diff-filter=A --format=%H -- ":(literal)$path" 2>/dev/null | tail -n 1)" || log=""
+    if [ -z "$log" ] || [ "$log" = "$sha" ]; then break; fi
+    sha="$log"
+    was="$(git -C "$root" -c core.quotePath=false diff-tree -r -M --root --no-commit-id --diff-filter=R --name-status "$sha" | awk -F'\t' -v p="$path" '$3 == p { print $2 }')"
+    if [ -z "$was" ]; then break; fi
+    path="$was"
+  done
+  if [ -z "$sha" ]; then echo "  note: the file was never committed, wording not compared"; return; fi
   echo "  wording compared with ${sha:0:7}:$path"
   old="$(mktemp)"
-  git -C "$dir" show "$sha:$path" > "$old"
+  git -C "$root" show "$sha:$path" > "$old"
   b0="$(tr -d '\r' < "$old" | sed -n 's/^Base: *//p' | sed -n 1p)"; b1="$(sed -n 's/^Base: *//p' <<< "$text" | sed -n 1p)"
   [ "$b0" = "$b1" ] || note "the Base line was \"$b0\" in ${sha:0:7}"
   while IFS= read -r line; do
