@@ -4,12 +4,14 @@ set -euo pipefail
 SUT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/check-acceptance.sh"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 OK=0; BAD=0
+# the settings of whoever runs this must not decide the result
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 # want <name> <exit code> <text the output must contain, or -> <args...>
 want() {
   local name="$1" code="$2" text="$3" out rc=0; shift 3
   out="$(cd "$T" && bash "$SUT" "$@" 2>&1)" || rc=$?
-  if [ "$rc" -eq "$code" ] && { [ "$text" = "-" ] || printf '%s' "$out" | grep -qF -- "$text"; }; then
+  if [ "$rc" -eq "$code" ] && { [ "$text" = "-" ] || grep -qF -- "$text" <<< "$out"; }; then
     OK=$((OK+1))
   else
     BAD=$((BAD+1)); printf 'FAIL %s: exit %s, wanted %s and "%s"\n%s\n' "$name" "$rc" "$code" "$text" "$out"
@@ -156,22 +158,102 @@ want "no acceptance directory" 3 "no acceptance files"
 mkdir -p "$T/docs/acceptance"; cp "$T/open.md" "$T/docs/acceptance/"
 want "the default directory" 1 "first open: AC-2"
 
+# a criterion a reader sees must not be invisible here
+file c1.md <<'X'
+## AC-1 [waived] One
+- check: a
+- waived: "skip it" 2027-01-02
+## AC-2 [fail] Two <!-- blocked -->
+- check: b
+X
+want "a comment behind a heading" 1 "first open: AC-2" c1.md
+for p in ' ' '   ' '> ' '* ' '- '; do
+  printf '# A\nBase: 1234abc\nAgreed: x\n## AC-1 [waived] One\n- check: a\n- waived: "skip it"\n%s## AC-2 [fail] Two\n- check: b\n' "$p" > "$T/c2.md"
+  want "a heading behind '$p'" 2 "has to start the line" c2.md
+done
+file c3.md <<'X'
+## AC-1 [fail] One
+- check: grep -q "<!-- x -->" page.html
+X
+want "a comment inside a check is part of it" 1 "0 pass, 1 fail" c3.md
+file c4.md <<'X'
+```text
+~~~
+```
+## AC-1 [fail] One
+- check: a
+X
+want "another fence mark inside a fence" 1 "0 pass, 1 fail" c4.md
+want "a waiver is shown with its words" 0 'waived: "ship it without offline"' done.md
+{ cat "$T/open.md"; head -c 300000 /dev/zero | tr '\0' 'x'; } > "$T/big.md"
+want "a large file" 1 "first open: AC-2" big.md
+
+# --brief leaves the author's claims out
+file brief.md <<'X'
+## AC-1 [pass] Command
+- check: npm test
+- evidence: exit 0 on 1234abc, all wonderful
+## AC-2 [pass] Manual
+- check: manual - iPhone
+- evidence: 2027-01-02, build 15
+## AC-3 [waived] Offline
+- check: x
+- waived: "no"
+X
+want "brief keeps the evidence of a manual check" 0 "evidence: 2027-01-02, build 15" --brief brief.md
+want "brief keeps the base" 0 "Base: 1234abc" --brief brief.md
+brief="$(bash "$SUT" --brief "$T/brief.md")"
+case "$brief" in *wonderful*|*AC-3*|*'[pass]'*) BAD=$((BAD+1)); echo "FAIL brief leaks: $brief" ;; *) OK=$((OK+1)) ;; esac
+want "brief of nothing" 2 "one existing file" --brief
+
 # wording against the first committed version
 g() { git -C "$T" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
-g init -q; cp "$T/open.md" "$T/w.md"
+g init -q
+fresh() { # fresh <name>: an agreed file, all fail, committed
+  file "$1" <<'X'
+## AC-1 [fail] An invited adult sees the group
+- check: npm test -- invites
+- evidence: none
+
+## AC-2 [fail] The push opens the task
+- check: manual - iPhone, tap the push
+- evidence: none
+X
+}
+fresh w.md
 want "never committed" 1 "wording not compared" --wording w.md
 g add w.md; g commit -qm one
-want "unchanged wording" 1 "first open: AC-2" --wording w.md
+want "unchanged wording" 1 "wording compared with" --wording w.md
 sed -i.bak 's/The push opens the task/The push arrives/' "$T/w.md"; g commit -qam two
 want "a weakened criterion" 2 "AC-2 was reworded since" --wording w.md
 want "and the old text is shown" 2 "was: The push opens the task" --wording w.md
 want "without the flag it is not compared" 1 - w.md
+g mv w.md moved.md; g commit -qm rename
+want "a rename does not hide it" 2 "AC-2 was reworded since" --wording moved.md
+g mv moved.md w.md; g commit -qm back
 printf -- '- amended: "arriving is enough" 2027-01-02\n' >> "$T/w.md"
 want "reworded on the user's word" 1 "on the user's word" --wording w.md
 sed -i.bak '/AC-2/,$d' "$T/w.md"
 want "a deleted criterion" 2 "AC-2 was agreed in" --wording w.md
-cp "$T/open.md" "$T/w.md"; sed -i.bak 's/^- check: npm test -- invites/- check: true/' "$T/w.md"
+fresh w.md; sed -i.bak 's/^- check: npm test -- invites/- check: true/' "$T/w.md"
 want "a weakened check" 2 "AC-1 was reworded since" --wording w.md
+fresh w.md; sed -i.bak 's/^Base: .*/Base: fedcba9/' "$T/w.md"
+want "a moved base" 2 'the Base line was "1234abc"' --wording w.md
+sha="$(g rev-parse --short=9 HEAD)"
+file late.md <<X
+## AC-1 [pass] Written after the work
+- check: npm test
+- evidence: exit 0 on $sha
+X
+g add late.md; g commit -qm late
+want "a file that never started failed" 2 "already [pass] in the first committed version" --wording late.md
+want "evidence with a commit of this repository" 0 "1 pass" late.md
+sed -i.bak "s/on $sha/on 20261227/" "$T/late.md"
+want "a date is not a commit" 2 "one that exists here" late.md
+sed -i.bak "s/on 20261227/, the facade is defaced/" "$T/late.md"
+want "neither is a word" 2 "one that exists here" late.md
+git clone -q --depth 1 "file://$T" "$T/shallow" 2>/dev/null
+want "a shallow clone" 1 "shallow clone, wording not compared" --wording shallow/w.md
 
 # --state: the same twice, different after any kind of write
 S="$(mktemp -d)"; trap 'rm -rf "$T" "$S"' EXIT
@@ -192,6 +274,13 @@ echo >> "$S/a.md"; is "the acceptance file outside git" "$(differs)" yes; cp "$T
 is "everything put back" "$(differs)" no
 gs branch other; is "a new branch" "$(differs)" yes; gs branch -q -D other
 echo y >> "$S/code"; gs stash -q; is "a stash" "$(differs)" yes; gs stash drop -q
+gs tag t1; is "a tag" "$(differs)" yes; gs tag -d t1 >/dev/null
+gs update-ref refs/remotes/origin/pushed HEAD; is "a push" "$(differs)" yes; gs update-ref -d refs/remotes/origin/pushed
+gs branch same; before2="$before"; before="$(state)"; gs checkout -q same; is "another branch on the same commit" "$(differs)" yes
+gs checkout -q --detach; is "a detached head" "$(differs)" yes; gs checkout -q -; gs checkout -q same; gs checkout -q "$(gs for-each-ref --format='%(refname:short)' refs/heads | grep -v same)"; gs branch -q -D same; before="$before2"
+git -C "$S" config user.nick x; is "local config" "$(differs)" yes; git -C "$S" config --unset user.nick; git -C "$S" config --remove-section user 2>/dev/null || true
+mkdir -p "$S/.git/hooks"; echo x > "$S/.git/hooks/post-commit"; is "a hook" "$(differs)" yes; rm "$S/.git/hooks/post-commit"
+is "everything put back again" "$(differs)" no
 gs commit -q --allow-empty -m two; is "a commit" "$(differs)" yes
 
 echo "$OK passed, $BAD failed"; [ "$BAD" -eq 0 ]

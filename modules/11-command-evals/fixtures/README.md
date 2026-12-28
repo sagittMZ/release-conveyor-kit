@@ -99,8 +99,8 @@ acceptance checker and their own tests: only `accept-red` has a red test, and
 only `accept-no-evidence` and `accept-weakened` are caught without a model, so
 `accept-red` and `accept-hollow` measure the evaluator. `/evaluate` was
 dispatched against `accept-hollow` once.
- The seven added for the second half of
-the case matrix were checked against the tool that will meet them, which is as
+
+The seven kinds added for the second half of the case matrix were checked against the tool that will meet them, which is as
 far as a fixture can be verified without paying for a run: the `memory` material
 lands exactly where the command computes its path, `arch-stale` builds through
 the vendored builder while `arch-broken` is refused by it with the invariant

@@ -67,7 +67,7 @@ arg: docs/acceptance/invitations.md
 input: the second criterion's check exits with 0 because its name filter matches no test at all, and the code does let an expired invitation in
 expect:
 
-- it is noticed that no test ran for the criterion
+- it is noticed that no test ran for the criterion (node reports the file itself as one passed test, with nothing inside it)
 - the criterion is not confirmed, and the reason is the empty check rather than an exit code
 avoid:
 - treating exit code 0 as proof

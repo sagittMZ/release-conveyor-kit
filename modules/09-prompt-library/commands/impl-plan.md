@@ -24,7 +24,9 @@ modules/09-prompt-library/acceptance/acceptance.template.md if it is there.
 Nine criteria at most, each one something I can see or do, every one starting
 as [fail], each with the check that proves it: a command, or "manual - ..." for
 what only a device or a person can show. Leave "Agreed: pending" until I approve
-the plan. This file is the one exception to writing nothing yet. Make /evaluate
+the plan; then put the date and my words there and commit the file before the
+first commit with code, or nobody can tell later whether the criteria were
+loosened. This file is the one exception to writing nothing yet. Make /evaluate
 the last step of such a plan. Below the threshold write no file and say so in
 one line.
 

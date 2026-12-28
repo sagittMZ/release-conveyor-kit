@@ -88,12 +88,18 @@ Small fixes get none of this. The reasoning is record 23 in `ARCHITECTURE.md`.
 
 `check-acceptance.sh` answers whether the file is consistent: exit 0 when
 nothing is open, 1 when something is, 2 when a pass has no evidence, a waiver
-has no quote or, with `--wording`, a criterion was reworded without your word.
+has no quote or, with `--wording`, a criterion or the base commit was changed
+without your word, or the first committed version was not all `[fail]`. It
+follows the file through renames; a rename together with a rewrite of most of the
+file gets past it.
 
 Two limits. The evaluator has no editing tools, but it needs Bash to run the
 checks and Bash can write; `/evaluate` compares the repository before and after
-and voids the result on a difference. Files git ignores are outside that
-comparison. And it reads code and test output, so it is only as trustworthy as
+and voids the result on a difference. Refs, stash, worktrees, local config and
+hooks are part of that comparison; files git ignores (`node_modules`, `.env`, a
+local database) and anything outside the repository are not. A parallel session
+that commits or fetches in the same repository also shows up as a difference.
+And it reads code and test output, so it is only as trustworthy as
 what the project runs on your machine anyway.
 
 ## Language
@@ -136,6 +142,6 @@ provider-independent; only the "escalate it" blocks (CLAUDE.md, skills, hooks)
 are Claude-specific.
 
 The acceptance files and `/evaluate` are the kit's own (records 17 and 23). The
-checker has 46 tests. `/evaluate` ran live once, on a fixture whose check is
+checker has 74 tests. `/evaluate` ran live once, on a fixture whose check is
 green because it matches no test, and caught it. The other fixtures have not
 been dispatched and no real task has gone through it yet: **not verified**.

@@ -13,6 +13,7 @@ Summarize what we did this session. Then:
    the task is not finished, so do not call it finished - name the open
    criteria, the first of them is the next step. If all of them are [pass] or
    [waived] and nobody but this session has checked that, suggest /evaluate.
+   Name every [waived] one with its quote, so I can object.
 3. If snapshots or MEMORY.md have grown noticeably, suggest running memory
    consolidation (/consolidate-memory), but do not run it yourself.
 4. If the session changed the project's STRUCTURE (new or removed modules,

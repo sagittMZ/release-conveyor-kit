@@ -3,7 +3,8 @@
 # Runs inside the TARGET project (the rollout vendors it into tools/prompt-kit/).
 #
 # What it does: collects the `release-conveyor-kit@<sha>` stamps from
-#   - .claude/commands/*.md            (frontmatter: provenance: ...)
+#   - .claude/commands/*.md, .claude/agents/*.md
+#                                      (frontmatter: provenance: ...)
 #   - docs/prompt-kit-guide.md,
 #     docs/prompts/library/**.md       (comment <!-- provenance: ... -->)
 #   - tools/prompt-kit/PROVENANCE      (vendored from ... + kit path)
@@ -55,9 +56,9 @@ report_one() { # <file> <stamp|empty>
 
 echo "Provenance of vendored artifacts ($PROJECT_ROOT)"
 echo
-echo "Commands (.claude/commands):"
+echo "Commands and agents (.claude/commands, .claude/agents):"
 found_any=0
-for f in .claude/commands/*.md; do
+for f in .claude/commands/*.md .claude/agents/*.md; do
   [ -f "$f" ] || continue
   # the project's own commands (no stamp, no trace of the kit) are not vendored
   if grep -qE "^provenance:.*$RX" "$f"; then

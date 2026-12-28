@@ -25,5 +25,5 @@ agent reads the git log between them and produces a draft you only have to edit
 
 ## How to escalate it
 
-Save it as the /release-notes skill - it ships with the kit as one of the 14
+Save it as the /release-notes skill - it ships with the kit as one of the 15
 commands.

@@ -637,11 +637,15 @@ weakened, so whatever watches the tests has to be cheap.
 - *The evaluator.* `/evaluate` starts a subagent that gets the file and the
   commit and not the author's account, has no editing tools and runs on a model
   of its own. It works in the repository itself, because a copy has no installed
-  dependencies. HEAD, branches, stash and the tree are therefore compared before
-  and after, and a difference voids the result.
+  dependencies. HEAD, refs, stash, config, hooks and the tree are therefore
+  compared before and after, and a difference voids the result. It gets the
+  criteria without their states and evidence. Waivers are listed for the user to
+  confirm, because a quote in a file proves nothing.
 - *The tests.* `test-guard` in module 01 reports a removed test file, fewer
   tests, and an unconditional skip, only, fixme or xfail. It runs on push, not
-  only on pull requests, and warns until a project decides otherwise.
+  only on pull requests, and warns until a project decides otherwise. A branch is
+  compared with the point where it left the main ones, not with its last push:
+  otherwise the next push would hide what the previous one removed.
 
 **Alternatives.** Criteria in JSON - sturdier for a script, unreadable on a
 phone for the person who has to agree to them. A third Stop hook - rejected
@@ -653,7 +657,7 @@ tasks that deserve it.
 
 **Consequences.** A large task costs one more file and one more agent run. The
 ban on editing rests on a comparison, not on a sandbox: files git ignores are
-not covered. The guard does not see a loosened assertion or a test replaced by
-a weaker one. If the first five large tasks bring no justified disagreement
+not covered. The guard does not see a loosened assertion, a test replaced by a
+weaker one, or tests excluded in a config file. If the first five large tasks bring no justified disagreement
 between the evaluator and the author, the evaluator becomes something to run on
 request and the file stays.
