@@ -1,8 +1,8 @@
 {
   "meta": {
     "project": "release-conveyor-kit",
-    "updated": "2026-12-23",
-    "commit": "ae4886a",
+    "updated": "2026-12-27",
+    "commit": "ac3cbaa",
     "lang": "en"
   },
   "groups": [
@@ -112,9 +112,11 @@
       "id": "m01",
       "label": "01 ci-core",
       "group": "release",
-      "desc": "PR pipeline: lint + unit + build on every push. npm cache, concurrency cancellation, test summary.",
+      "desc": "PR pipeline: lint + unit + build on every push. npm cache, concurrency cancellation, test summary. A separate test guard warns about removed and switched off tests on every push.",
       "files": [
-        "modules/01-ci-core/templates/ci.yml"
+        "modules/01-ci-core/templates/ci.yml",
+        "modules/01-ci-core/templates/test-guard.yml",
+        "modules/01-ci-core/test-guard/test-guard.py"
       ],
       "tech": [
         "GitHub Actions"
@@ -213,10 +215,11 @@
       "id": "m09",
       "label": "09 prompt-library",
       "group": "promptkit",
-      "desc": "14 slash commands + 21 prompt-menu entries across 6 phases + PATTERNS. Stack-independent core, dogfooded by the kit itself via CI-guarded real copies in .claude/commands (ADR 16).",
+      "desc": "15 slash commands + 21 prompt-menu entries across 6 phases + PATTERNS. Stack-independent core, dogfooded by the kit itself via CI-guarded real copies in .claude/commands (ADR 16). Large tasks get an acceptance file that starts failed, and /evaluate has an agent that did not write the code check it (ADR 23).",
       "files": [
         "modules/09-prompt-library/commands/",
-        "modules/09-prompt-library/PATTERNS.md"
+        "modules/09-prompt-library/PATTERNS.md",
+        "modules/09-prompt-library/acceptance/"
       ],
       "tech": [
         "slash commands"
@@ -732,7 +735,7 @@
         },
         {
           "node": "m09",
-          "text": "The sources of all 14 commands are the subject under test."
+          "text": "The sources of all 15 commands are the subject under test."
         },
         {
           "node": "m11",
@@ -822,6 +825,29 @@
         {
           "node": "stores",
           "text": "The app reaches Google Play / App Store / Vercel."
+        }
+      ]
+    },
+    {
+      "id": "f-acceptance",
+      "name": "Acceptance of a large task",
+      "desc": "Done is shown by a file and checked by an agent that did not write the code",
+      "steps": [
+        {
+          "node": "m09",
+          "text": "/impl-plan writes docs/acceptance/<task>.md for work above the threshold. Every criterion starts as fail."
+        },
+        {
+          "node": "agent",
+          "text": "Works through the criteria. A pass needs evidence, a waiver needs the user's words, the wording is fixed."
+        },
+        {
+          "node": "m09",
+          "text": "/evaluate starts a subagent with a fresh context and no editor. It runs the checks again on the commit."
+        },
+        {
+          "node": "owner",
+          "text": "Gets what passed, what did not and why, and what only a person can check."
         }
       ]
     }
