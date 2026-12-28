@@ -190,8 +190,55 @@ file c4.md <<'X'
 X
 want "another fence mark inside a fence" 1 "0 pass, 1 fail" c4.md
 want "a waiver is shown with its words" 0 'waived: "ship it without offline"' done.md
-{ cat "$T/open.md"; head -c 300000 /dev/zero | tr '\0' 'x'; } > "$T/big.md"
+{ cat "$T/open.md"; echo; head -c 300000 /dev/zero | tr '\0' 'x'; } > "$T/big.md"
 want "a large file" 1 "first open: AC-2" big.md
+
+# a second line of a criterion or a field would be dropped, and could be changed
+# later without --wording noticing
+file wrap1.md <<'X'
+## AC-1 [fail] A person can refund only their own charge, and never more in
+total than was charged
+- check: a
+X
+want "a wrapped criterion" 2 "line 7: continues the line above it" wrap1.md
+file wrap2.md <<'X'
+## AC-1 [fail] One
+
+- check: node --test test/refund.test.js
+  --test-name-pattern "own charge"
+- evidence: none
+X
+want "a wrapped check" 2 "line 9: continues the line above it" wrap2.md
+file wrap3.md <<'X'
+## AC-1 [fail] One
+- check: run this
+```
+npm test
+```
+X
+want "a check continued in a fenced block" 2 "line 8: continues the line above it" wrap3.md
+file wrap4.md <<'X'
+## AC-1 [fail] One
+
+A paragraph of its own is a remark.
+
+- check: a
+- note: so is another list item
+- evidence: none
+
+And so is this.
+X
+want "remarks are not continuations" 1 "0 pass, 1 fail" wrap4.md
+
+# the format shown in /impl-plan is the one this script reads; a rolled-out copy
+# has no such path, and there is nothing to compare there
+CMD="$(dirname "$SUT")/../commands/impl-plan.md"
+if [ -f "$CMD" ]; then
+  sed -n '/^    # Acceptance:/,/^[^ ]/p' "$CMD" | sed -n 's/^    //p; /^$/p' > "$T/shown.md"
+  want "the format in /impl-plan with its placeholders" 2 "has no text" shown.md
+  sed -i.bak -e 's/<the current commit>/1234abc/' -e 's/^- check: <.*>/- check: npm test/' -e 's/<device.*>/iPhone, tap the push/' -e 's/\[fail\] <.*>/[fail] Something/' "$T/shown.md"
+  want "the format in /impl-plan, filled in" 1 "0 pass, 2 fail" shown.md
+fi
 
 # --brief leaves the author's claims out
 file brief.md <<'X'

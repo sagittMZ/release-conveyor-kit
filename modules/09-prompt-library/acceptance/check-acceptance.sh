@@ -90,8 +90,13 @@ parse() {
       id = st = title = chk = ev = wv = am = ""
     }
     function rest(s) { sub(/^- [a-z]+:[ \t]*/, "", s); sub(/[ \t]+$/, "", s); return s }
-    comment { if ($0 ~ /-->/) comment = 0; next }
+    function wrapped() {
+      print "!line " NR ": continues the line above it; a criterion and each field take one line: " $0
+      last = ""
+    }
+    comment { if ($0 ~ /-->/) comment = 0; last = ""; next }
     /^ ? ? ?(```|~~~)/ {
+      if (fence == "" && last != "") wrapped()
       mark = $0; sub(/^ */, "", mark); mark = substr(mark, 1, 3)
       if (fence == "") fence = mark; else if (fence == mark) fence = ""
       next
@@ -114,7 +119,7 @@ parse() {
       print "!line " NR ": a criterion has to be a heading: " $0; next
     }
     /^#/ {
-      flush()
+      flush(); last = ""
       if ($0 !~ /^###? AC-[0-9]+ \[[^]]*\] *[^ ]/) {
         # any other heading only ends the criterion above it, unless it was
         # meant to be one and would silently drop out of the count
@@ -125,6 +130,7 @@ parse() {
       id = $2
       st = $0; sub(/^###? AC-[0-9]+ \[/, "", st); sub(/\].*$/, "", st)
       title = $0; sub(/^###? AC-[0-9]+ \[[^]]*\][ \t]*/, "", title); sub(/[ \t]+$/, "", title)
+      last = "head"
       next
     }
     /^- (check|evidence|waived|amended):/ {
@@ -133,7 +139,13 @@ parse() {
       else if ($0 ~ /^- evidence:/) ev = rest($0)
       else if ($0 ~ /^- waived:/) wv = rest($0)
       else am = rest($0)
+      last = "field"
+      next
     }
+    /^[ \t]*$/ { last = ""; next }
+    # another list item is its own line to a reader; anything else right under a
+    # criterion or a field reads as its continuation, and would be dropped here
+    last != "" { if ($0 ~ /^[-*+] /) last = ""; else wrapped() }
     END {
       flush()
       if (fence != "") print "!a fenced block is never closed"
